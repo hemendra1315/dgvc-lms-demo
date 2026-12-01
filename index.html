@@ -4038,7 +4038,9 @@ V.signup = p => `<div class="welcome fade">${authHead()}
     <div class="field"><label>Full name</label><input class="inp" name="name" required autocomplete="name" placeholder="e.g. Priya Raman" value="${esc(p.name||'')}"></div>
     <div class="field"><label>Roll number</label><input class="inp" name="roll" required autocapitalize="characters" placeholder="e.g. 24DS017" value="${esc(p.roll||'')}"></div>
     <div class="field"><label>Password</label><input class="inp" name="pw" type="password" required minlength="4" autocomplete="new-password" placeholder="At least 4 characters"></div>
-    <button class="btn gold full" style="height:50px;font-size:16px">Sign up</button>
+    <div class="small b7 mt8 mb8" style="color:var(--navy)">Your course</div>
+    ${obSelects({degree:'B.Sc.',dept:'Data Science',year:1,sem:p.sem||1})}
+    <button class="btn gold full mt16" style="height:50px;font-size:16px">Sign up</button>
     <div class="small muted mt12" style="text-align:center">Already have an account? <button type="button" class="b7" style="color:var(--navy-3)" data-a="authGo" data-v="welcome">Log in</button></div>
   </form></div>`;
 
@@ -4646,7 +4648,7 @@ const A = {
   editProfile:()=>sheet(`<div class="b7" style="font-size:17px">Edit profile</div><form data-f="profileSave" class="mt12"><div class="field"><label>Name</label><input class="inp" name="name" required value="${esc(S.user.name)}"></div>${obSelects(S.profile)}<button class="btn full mt16">Save</button></form>`),
   resetData:()=>confirmSheet('Reset your progress?','This clears chapter progress, quiz history, My stuff and chat on this device. Exam dates stay.','Reset', ()=>{ Object.assign(S,{progress:{},scores:{},quizzes:[],saved:[],recent:[],videos:{},aiNotes:[],chat:[],myDoubts:[],myAnswers:{},likes:{},log:[]}); save(); tab('today'); toast('Progress reset'); }, true),
   authGo:(el)=>replace(el.dataset.v,{}),
-  profile:()=>sheet(`<div class="row"><div style="width:52px;height:52px;border-radius:16px;background:var(--navy);color:var(--gold-2);display:grid;place-items:center;font-weight:800;font-size:18px">${initials()}</div><div class="grow"><div class="b7" style="font-size:17px">${esc(S.user.name)}</div><div class="small muted">${S.user.roll?'Roll no. '+esc(S.user.roll)+' · ':''}B.Sc. Data Science · I Year</div></div><button class="ib" data-a="closeSheet">${ic('x')}</button></div><button class="btn soft full mt16" style="color:var(--bad)" data-a="logout">${ic('logout','s')} Log out</button>`),
+  profile:()=>sheet(`<div class="row"><div style="width:52px;height:52px;border-radius:16px;background:var(--navy);color:var(--gold-2);display:grid;place-items:center;font-weight:800;font-size:18px">${initials()}</div><div class="grow"><div class="b7" style="font-size:17px">${esc(S.user.name)}</div><div class="small muted">${S.user.roll?'Roll no. '+esc(S.user.roll):''}</div></div><button class="ib" data-a="closeSheet">${ic('x')}</button></div><div class="card cp mt16 row"><div class="grow"><div class="tiny b7 muted">COURSE</div><div class="b6">${esc(S.profile.degree)} ${esc(S.profile.dept)}</div><div class="small muted">${YEARS[S.profile.year]} · ${SEMNAME(S.profile.sem)}</div></div><button class="btn sm soft" data-a="editProfile">${ic('edit','s')} Change</button></div><button class="btn soft full mt12" style="color:var(--bad)" data-a="logout">${ic('logout','s')} Log out</button>`),
   logout:()=>confirmSheet('Log out?','Your progress stays saved in this browser.','Log out', ()=>{ S.user=null; S.onboarded=false; save(); NAV=[{v:'welcome'}]; render(); }),
   settings:()=>sheet(`<div class="row"><div class="grow b7" style="font-size:17px">Settings</div><button class="ib" data-a="closeSheet">${ic('x')}</button></div><div class="col mt12">
      <div><div class="small b6 mb8">Reading text size</div><div class="seg">${[[.9,'Small'],[1,'Medium'],[1.15,'Large']].map(([v,l])=>`<button class="${S.prefs.fs===v?'on':''}" data-a="pref" data-k="fs" data-x="${v}">${l}</button>`).join('')}</div></div>
@@ -4679,11 +4681,11 @@ const A = {
 const F = {
   login:(fd)=>{ const roll=String(fd.get('roll')||'').trim().toUpperCase(), a=S.accounts[roll];
     if(!a || a.pw!==hashPw(fd.get('pw'))){ replace('welcome',{err:'Roll number or password is incorrect.', roll}); return; }
-    S.user={name:a.name, roll}; S.profile=Object.assign({degree:'B.Sc.',dept:'Data Science',year:1,sem:1}, S.profile.degree?S.profile:{}); S.onboarded=true; save(); NAV=[{v:'subjects'}]; render(); window.scrollTo(0,0); toast('Welcome back, '+a.name.split(' ')[0]); },
+    S.user={name:a.name, roll}; S.profile=Object.assign({degree:'B.Sc.',dept:'Data Science',year:1,sem:1}, a.profile||{}); S.onboarded=true; save(); NAV=[{v:'subjects'}]; render(); window.scrollTo(0,0); toast('Welcome back, '+a.name.split(' ')[0]); },
   signup:(fd)=>{ const name=String(fd.get('name')||'').trim(), roll=String(fd.get('roll')||'').trim().toUpperCase();
     if(S.accounts[roll]){ replace('signup',{err:'An account with this roll number already exists. Log in instead.', name, roll}); return; }
-    S.accounts[roll]={name, pw:hashPw(fd.get('pw'))}; S.user={name, roll}; S.profile={degree:'B.Sc.',dept:'Data Science',year:1,sem:1}; S.onboarded=true; save(); NAV=[{v:'subjects'}]; render(); window.scrollTo(0,0); toast('Account created'); },
-  profileSave:(fd)=>{ S.user.name=fd.get('name').trim()||S.user.name; S.profile={degree:fd.get('degree'), dept:fd.get('dept'), year:+fd.get('year'), sem:+fd.get('sem')}; save(); closeSheet(); render(); toast('Profile updated'); },
+    const prof={degree:fd.get('degree')||'B.Sc.', dept:fd.get('dept')||'Data Science', year:+fd.get('year')||1, sem:+fd.get('sem')||1}; S.accounts[roll]={name, pw:hashPw(fd.get('pw')), profile:prof}; S.user={name, roll}; S.profile=prof; S.onboarded=true; save(); NAV=[{v:'subjects'}]; render(); window.scrollTo(0,0); toast('Account created'); },
+  profileSave:(fd)=>{ S.user.name=fd.get('name').trim()||S.user.name; S.profile={degree:fd.get('degree'), dept:fd.get('dept'), year:+fd.get('year'), sem:+fd.get('sem')}; if(S.user.roll&&S.accounts[S.user.roll]){ S.accounts[S.user.roll].name=S.user.name; S.accounts[S.user.roll].profile=S.profile; } if(cur().v==='subjects') delete cur().sem; save(); closeSheet(); render(); toast('Profile updated'); },
   askToday:(fd)=>{ const q=(fd.get('q')||'').trim(); if(!q) return; go('assistant'); askAssistant(q); },
   chat:(fd,form)=>{ const q=fd.get('q'); form.reset(); askAssistant(q); },
   answer:(fd,form)=>{ const id=form.dataset.x; (S.myAnswers[id]=S.myAnswers[id]||[]).push({a:fd.get('a').trim(), at:Date.now(), mine:true, likes:0}); save(); sheet(doubtsSheetHtml(id)); toast('Answer posted'); },
