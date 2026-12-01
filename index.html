@@ -4018,19 +4018,28 @@ function obSelects(pr){
   const txt=(k,v)=>k==='year'?YEARS[v]:k==='sem'?SEMNAME(v):v;
   return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${Object.keys(OB).map(k=>`<div class="field" style="margin:0"><label>${lab[k]}</label><select class="inp" name="${k}">${OB[k].map(([v,ok])=>`<option value="${v}" ${String(pr[k])===String(v)?'selected':''} ${ok?'':'disabled'}>${esc(txt(k,v))}${ok?'':' — not in demo'}</option>`).join('')}</select></div>`).join('')}</div>`;
 }
-V.welcome = () => `<div class="welcome fade">
-  <div class="arc" style="width:420px;height:420px;right:-210px;top:-120px"></div><div class="arc" style="width:300px;height:300px;right:-150px;top:-60px"></div>
-  <div style="position:relative;margin-top:24px">
-    <div class="crest">${ic('cap','l')}</div>
-    <div class="college mt16">D.G. Vaishnav College</div>
-    <h1>DG Learn</h1>
-    <div style="font-size:17px;color:#d6dbe8">Your personal academic companion.</div>
-  </div>
-  <form data-f="start" class="card cp" style="position:relative;margin-top:auto;color:var(--ink);background:var(--paper)">
-    <div class="field"><label>Your name</label><input class="inp" name="name" placeholder="e.g. Priya Raman" value="${esc(S.user?.name&&!S.user.demo?S.user.name:'')}"></div>
-    ${obSelects({degree:'B.Sc.',dept:'Data Science',year:1,sem:1, ...(S.profile.degree?S.profile:{})})}
-    <button class="btn gold full mt16" style="height:50px;font-size:16px">Start</button>
-    <div class="tiny muted mt8" style="text-align:center">Demo edition · B.Sc. Data Science, First Year</div>
+const authHead = () => `<div class="arc" style="width:420px;height:420px;right:-210px;top:-120px"></div><div class="arc" style="width:300px;height:300px;right:-150px;top:-60px"></div>
+  <div style="position:relative;margin-top:24px"><div class="crest">${ic('cap','l')}</div><div class="college mt16">D.G. Vaishnav College</div><h1>DG Learn</h1><div style="font-size:17px;color:#d6dbe8">Your personal academic companion.</div></div>`;
+const authErr = e => e ? `<div class="note mb8" style="background:var(--bad-soft);color:var(--bad)">${ic('info','s')}<div>${esc(e)}</div></div>` : '';
+V.welcome = p => `<div class="welcome fade">${authHead()}
+  <form data-f="login" class="card cp" style="position:relative;margin-top:auto;color:var(--ink);background:var(--paper)">
+    <div class="b7" style="font-size:18px;color:var(--navy);margin-bottom:12px">Log in</div>
+    ${authErr(p.err)}
+    <div class="field"><label>Roll number</label><input class="inp" name="roll" required autocomplete="username" autocapitalize="characters" placeholder="e.g. 24DS017" value="${esc(p.roll||'')}"></div>
+    <div class="field"><label>Password</label><input class="inp" name="pw" type="password" required autocomplete="current-password" placeholder="Your password"></div>
+    <button class="btn gold full" style="height:50px;font-size:16px">Log in</button>
+    <div class="small muted mt12" style="text-align:center">New student? <button type="button" class="b7" style="color:var(--navy-3)" data-a="authGo" data-v="signup">Sign up</button></div>
+    <div class="tiny muted mt8" style="text-align:center">Demo edition · accounts are saved on this device</div>
+  </form></div>`;
+V.signup = p => `<div class="welcome fade">${authHead()}
+  <form data-f="signup" class="card cp" style="position:relative;margin-top:auto;color:var(--ink);background:var(--paper)">
+    <div class="b7" style="font-size:18px;color:var(--navy);margin-bottom:12px">Create your account</div>
+    ${authErr(p.err)}
+    <div class="field"><label>Full name</label><input class="inp" name="name" required autocomplete="name" placeholder="e.g. Priya Raman" value="${esc(p.name||'')}"></div>
+    <div class="field"><label>Roll number</label><input class="inp" name="roll" required autocapitalize="characters" placeholder="e.g. 24DS017" value="${esc(p.roll||'')}"></div>
+    <div class="field"><label>Password</label><input class="inp" name="pw" type="password" required minlength="4" autocomplete="new-password" placeholder="At least 4 characters"></div>
+    <button class="btn gold full" style="height:50px;font-size:16px">Sign up</button>
+    <div class="small muted mt12" style="text-align:center">Already have an account? <button type="button" class="b7" style="color:var(--navy-3)" data-a="authGo" data-v="welcome">Log in</button></div>
   </form></div>`;
 
 /* ---------- 2. Today ---------- */
@@ -4080,7 +4089,7 @@ V.today = () => {
 V.subjects = p => {
   const sem=p.sem||S.profile.sem||1;
   return `<div class="fade"><div class="pad" style="padding-top:16px">
-   <div class="row"><div class="brandmark">${ic('cap','s')}</div><div class="grow"><div class="serif b7" style="font-size:19px;line-height:1;color:var(--navy)">DG Learn</div><div class="tiny" style="letter-spacing:.12em;color:var(--gold);font-weight:700;margin-top:3px">D.G. VAISHNAV COLLEGE</div></div></div>
+   <div class="row"><div class="brandmark">${ic('cap','s')}</div><div class="grow"><div class="serif b7" style="font-size:19px;line-height:1;color:var(--navy)">DG Learn</div><div class="tiny" style="letter-spacing:.12em;color:var(--gold);font-weight:700;margin-top:3px">D.G. VAISHNAV COLLEGE</div></div><button data-a="profile" style="width:40px;height:40px;border-radius:13px;background:var(--navy);color:var(--gold-2);font-weight:800" aria-label="Profile">${initials()}</button></div>
    <h2 class="serif" style="font-size:26px;font-weight:600;color:var(--navy);margin:20px 0 2px">Subjects</h2>
    <div class="small muted">${esc(S.profile.degree||'B.Sc.')} ${esc(S.profile.dept||'Data Science')} · ${YEARS[S.profile.year||1]}</div>
    <div class="seg mt12">${[1,2].map(n=>`<button class="${sem===n?'on':''}" data-a="semView" data-x="${n}">${SEMNAME(n)}</button>`).join('')}</div>
@@ -4495,7 +4504,7 @@ function fresh(){ return {v:2, user:null, onboarded:false, profile:{degree:null,
   progress:{}, scores:{}, quizzes:[], saved:[], exams:demoExams(), recent:[], videos:{}, myDoubts:[], myAnswers:{}, likes:{},
   aiNotes:[], chat:[], aiCtx:null, log:[], prefs:{fs:1, qlen:10, liveAI:true}}; }
 let S = Object.assign(fresh(), store.load()||{});
-S.prefs = Object.assign(fresh().prefs, S.prefs||{}); S.log=S.log||[];
+S.prefs = Object.assign(fresh().prefs, S.prefs||{}); S.log=S.log||[]; S.accounts=S.accounts||{};
 S.saved = (S.saved||[]).filter(x=>['note','paper','ainote'].includes(x.type));
 let NAV = [], RUN = null;
 function save(){ store.save(S); }
@@ -4510,7 +4519,7 @@ function back(){ leaving(); if(NAV.length>1){ NAV.pop(); render(); window.scroll
 function tab(v){ leaving(); NAV=[{v}]; render(); window.scrollTo(0,0); }
 
 const TABS=[['today','home','Today'],['subjects','book','Subjects'],['me','user','Me']];
-const NO_CHROME=new Set(['welcome','quiz','assistant']);
+const NO_CHROME=new Set(['welcome','signup','quiz','assistant']);
 function render(){
   const c=cur(); const app=$('#app'); let html='';
   try{ html=(V[c.v]||V.subjects)(c); }catch(e){ console.error(e); html=`${topbar('Something went wrong')}<div class="pad">${empty('info','This screen could not be displayed.',`<button class="btn sm" data-a="tab" data-v="subjects">Go to Subjects</button>`)}</div>`; }
@@ -4636,6 +4645,8 @@ const A = {
   pref:(el)=>{ const k=el.dataset.k; S.prefs[k] = k==='liveAI' ? el.dataset.x==='1' : +el.dataset.x; save(); render(); if($('.scrim')) A.settings(); },
   editProfile:()=>sheet(`<div class="b7" style="font-size:17px">Edit profile</div><form data-f="profileSave" class="mt12"><div class="field"><label>Name</label><input class="inp" name="name" required value="${esc(S.user.name)}"></div>${obSelects(S.profile)}<button class="btn full mt16">Save</button></form>`),
   resetData:()=>confirmSheet('Reset your progress?','This clears chapter progress, quiz history, My stuff and chat on this device. Exam dates stay.','Reset', ()=>{ Object.assign(S,{progress:{},scores:{},quizzes:[],saved:[],recent:[],videos:{},aiNotes:[],chat:[],myDoubts:[],myAnswers:{},likes:{},log:[]}); save(); tab('today'); toast('Progress reset'); }, true),
+  authGo:(el)=>replace(el.dataset.v,{}),
+  profile:()=>sheet(`<div class="row"><div style="width:52px;height:52px;border-radius:16px;background:var(--navy);color:var(--gold-2);display:grid;place-items:center;font-weight:800;font-size:18px">${initials()}</div><div class="grow"><div class="b7" style="font-size:17px">${esc(S.user.name)}</div><div class="small muted">${S.user.roll?'Roll no. '+esc(S.user.roll)+' · ':''}B.Sc. Data Science · I Year</div></div><button class="ib" data-a="closeSheet">${ic('x')}</button></div><button class="btn soft full mt16" style="color:var(--bad)" data-a="logout">${ic('logout','s')} Log out</button>`),
   logout:()=>confirmSheet('Log out?','Your progress stays saved in this browser.','Log out', ()=>{ S.user=null; S.onboarded=false; save(); NAV=[{v:'welcome'}]; render(); }),
   settings:()=>sheet(`<div class="row"><div class="grow b7" style="font-size:17px">Settings</div><button class="ib" data-a="closeSheet">${ic('x')}</button></div><div class="col mt12">
      <div><div class="small b6 mb8">Reading text size</div><div class="seg">${[[.9,'Small'],[1,'Medium'],[1.15,'Large']].map(([v,l])=>`<button class="${S.prefs.fs===v?'on':''}" data-a="pref" data-k="fs" data-x="${v}">${l}</button>`).join('')}</div></div>
@@ -4666,8 +4677,12 @@ const A = {
 
 /* ---- forms ---- */
 const F = {
-  start:(fd)=>{ const name=(fd.get('name')||'').trim(); S.user={name:name||'Demo Student', demo:!name};
-    S.profile={degree:fd.get('degree'), dept:fd.get('dept'), year:+fd.get('year'), sem:+fd.get('sem')}; S.onboarded=true; save(); NAV=[{v:'subjects'}]; render(); window.scrollTo(0,0); },
+  login:(fd)=>{ const roll=String(fd.get('roll')||'').trim().toUpperCase(), a=S.accounts[roll];
+    if(!a || a.pw!==hashPw(fd.get('pw'))){ replace('welcome',{err:'Roll number or password is incorrect.', roll}); return; }
+    S.user={name:a.name, roll}; S.profile=Object.assign({degree:'B.Sc.',dept:'Data Science',year:1,sem:1}, S.profile.degree?S.profile:{}); S.onboarded=true; save(); NAV=[{v:'subjects'}]; render(); window.scrollTo(0,0); toast('Welcome back, '+a.name.split(' ')[0]); },
+  signup:(fd)=>{ const name=String(fd.get('name')||'').trim(), roll=String(fd.get('roll')||'').trim().toUpperCase();
+    if(S.accounts[roll]){ replace('signup',{err:'An account with this roll number already exists. Log in instead.', name, roll}); return; }
+    S.accounts[roll]={name, pw:hashPw(fd.get('pw'))}; S.user={name, roll}; S.profile={degree:'B.Sc.',dept:'Data Science',year:1,sem:1}; S.onboarded=true; save(); NAV=[{v:'subjects'}]; render(); window.scrollTo(0,0); toast('Account created'); },
   profileSave:(fd)=>{ S.user.name=fd.get('name').trim()||S.user.name; S.profile={degree:fd.get('degree'), dept:fd.get('dept'), year:+fd.get('year'), sem:+fd.get('sem')}; save(); closeSheet(); render(); toast('Profile updated'); },
   askToday:(fd)=>{ const q=(fd.get('q')||'').trim(); if(!q) return; go('assistant'); askAssistant(q); },
   chat:(fd,form)=>{ const q=fd.get('q'); form.reset(); askAssistant(q); },
@@ -4675,6 +4690,8 @@ const F = {
   examSave:(fd,form)=>{ const id=form.dataset.x; const e={name:fd.get('name').trim(), sid:fd.get('sid'), date:`${fd.get('date')}T${fd.get('time')||'09:30'}`, demo:false};
     if(id) Object.assign(S.exams.find(x=>x.id===id), e); else S.exams.push({id:uid(), ...e}); save(); closeSheet(); render(); toast('Exam saved'); }
 };
+
+function hashPw(p){ let h=5381; for(const c of String(p)) h=((h<<5)+h+c.charCodeAt(0))>>>0; return 'h'+h.toString(36); }
 
 /* ---- event wiring ---- */
 document.addEventListener('click', e=>{
