@@ -4078,53 +4078,45 @@ V.today = () => {
 
 /* ---------- 3. Subjects ---------- */
 V.subjects = p => {
-  const sem=p.sem||S.profile.sem;
-  return `${topbar('Subjects',{back:false})}<div class="pad fade">
-   <div class="small muted mt12">${esc(S.profile.degree)} ${esc(S.profile.dept)} · ${YEARS[S.profile.year]}</div>
-   <div class="seg mt8">${[1,2].map(n=>`<button class="${sem===n?'on':''}" data-a="semView" data-x="${n}">${SEMNAME(n)}</button>`).join('')}</div>
-   <div class="chgrid mt12">${subjectsOf(sem).map(s=>{ const pg=subjProg(s.id); return `<button class="sjtile" data-a="go" data-v="subject" data-x="${s.id}" aria-label="${esc(s.name)}, ${pg.pct}% complete">
-      <span class="ic">${ic(s.icon,'l')}</span><span class="t">${esc(s.name)}</span><span class="row" style="gap:8px;width:100%"><span class="grow">${progBar(pg.pct,'g')}</span><span class="tiny b7 muted">${pg.pct}%</span></span></button>`; }).join('')}</div>
-   <div class="foot">Sample curriculum for demonstration</div></div>`;
+  const sem=p.sem||S.profile.sem||1;
+  return `<div class="fade"><div class="pad" style="padding-top:16px">
+   <div class="row"><div class="brandmark">${ic('cap','s')}</div><div class="grow"><div class="serif b7" style="font-size:19px;line-height:1;color:var(--navy)">DG Learn</div><div class="tiny" style="letter-spacing:.12em;color:var(--gold);font-weight:700;margin-top:3px">D.G. VAISHNAV COLLEGE</div></div></div>
+   <h2 class="serif" style="font-size:26px;font-weight:600;color:var(--navy);margin:20px 0 2px">Subjects</h2>
+   <div class="small muted">${esc(S.profile.degree||'B.Sc.')} ${esc(S.profile.dept||'Data Science')} · ${YEARS[S.profile.year||1]}</div>
+   <div class="seg mt12">${[1,2].map(n=>`<button class="${sem===n?'on':''}" data-a="semView" data-x="${n}">${SEMNAME(n)}</button>`).join('')}</div>
+   <div class="chgrid mt12">${subjectsOf(sem).map(s=>`<button class="sjtile" data-a="go" data-v="subject" data-x="${s.id}" aria-label="${esc(s.name)}"><span class="ic">${ic(s.icon,'l')}</span><span class="t">${esc(s.name)}</span></button>`).join('')}</div>
+   <div class="foot">Demo edition · sample academic content for illustration</div></div></div>`;
 };
 
-/* ---------- 4. Subject page: Subject → Chapters ---------- */
+/* ---------- Subject → chapters ---------- */
 V.subject = p => {
-  const s=SUBJ(p.x), pg=subjProg(s.id), cs=chaptersOf(s.id);
-  const cont = cs.find(c=>status(c.id)==='ip') || cs.find(c=>c.full && status(c.id)!=='done') || cs[0];
+  const s=SUBJ(p.x), cs=chaptersOf(s.id);
   return `${topbar(s.name)}<div class="pad fade">
-   <div class="mt12 muted">${esc(s.desc)}</div>
-   <div class="row mt12" style="gap:10px"><div class="grow">${progBar(pg.pct)}</div><span class="small b7">${pg.pct}%</span><span class="tiny muted">${pg.done}/${pg.total}</span></div>
-   <div class="row mt12" style="gap:8px"><button class="btn sm grow" data-a="openCh" data-x="${cont.id}">${ic('play','s')} Continue</button><button class="btn sm soft grow" data-a="scrollTo" data-x="papers">${ic('file','s')} Papers</button><button class="btn sm soft grow" data-a="quiz" data-st="subject" data-x="${s.id}" data-n="${S.prefs.qlen}">${ic('target','s')} Quiz</button></div>
-   <div class="sec"><h3>Chapters</h3><span class="tiny muted">${cs.length} chapters</span></div>
-   <div class="card toc">${cs.map(c=>`<button class="toc-row ${status(c.id)}" data-a="openCh" data-x="${c.id}"><span class="n">${chNum(c)}.</span><span class="t">${esc(c.title)}</span>${status(c.id)==='done'?ic('check','s'):''}</button>`).join('')}</div>
-   <div class="sec" id="papers"><h3>Sample papers</h3><span class="tag bad">AI-generated · not official</span></div>
-   <div class="card list">${papersOf(s.id).map(pp=>`<button class="li" data-a="paper" data-x="${pp.id}">${ic('file')}<div class="grow"><div class="b6">${esc(pp.title)}</div><div class="tiny muted">${esc(pp.type)}${pp.year?' · '+pp.year:''}</div></div>${ic('right','chev')}</button>`).join('')}</div>
-   <div style="height:16px"></div></div>`;
+   <div class="sec"><h3>Chapters</h3></div>
+   <div class="card toc">${cs.map(c=>`<button class="toc-row" data-a="openCh" data-x="${c.id}"><span class="n">${chNum(c)}.</span><span class="t">${esc(c.title)}</span></button>`).join('')}</div>
+   <div style="height:20px"></div></div>`;
 };
 
-/* ---------- 5. Chapter (one scroll) ---------- */
 V.chapter = p => {
-  const m=CH(p.x), s=SUBJ(m.sid), d=DG.ch[m.id], st=status(m.id);
-  const lastQ=S.quizzes.find(q=>q.scopeType==='chapter'&&q.scopeId===m.id);
-  const nq = d ? d.short.length+d.long.length+d.mcq.length : mcqPool({type:'chapter',id:m.id}).length;
-  const prev=chNeighbor(m,-1), next=chNeighbor(m,1);
-  return `${topbar(`${s.short} · Chapter ${chNum(m)}`,{right:`<button class="ib" data-a="askChapter" data-x="${m.id}" aria-label="Ask AI about this chapter" style="color:var(--gold)">${ic('spark')}</button>${saveBtn('note',m.id)}`})}
-  <div class="pad fade" style="padding-bottom:20px">
+  const m=CH(p.x), s=SUBJ(m.sid);
+  const tile=(a,k,icon,label,sub,dark)=>`<button class="optile ${dark?'':'qb'}" data-a="${a}" ${k} ><span class="ic">${ic(icon,'l')}</span><span><span class="t">${label}</span><span class="s">${sub}</span></span></button>`;
+  return `${topbar(`${s.short} · Chapter ${chNum(m)}`)}
+  <div class="pad fade" style="padding-bottom:24px">
    <div class="tiny b7 mt16" style="letter-spacing:.1em;color:var(--gold)">CHAPTER ${chNum(m)}</div>
-   <h2 class="serif" style="font-size:27px;line-height:1.2;margin:6px 0 8px;color:var(--navy)">${esc(m.title)}</h2>
-   <div class="row small" style="gap:8px"><span class="tag ${st==='done'?'ok':st==='ip'?'gold':''}">${STLABEL[st]}</span><span class="muted">${st==='done'?`Quiz ${lastQ?lastQ.pct+'%':'passed'}`:'Pass the quiz to complete'}</span></div>
+   <h2 class="serif" style="font-size:27px;line-height:1.2;margin:6px 0 4px;color:var(--navy)">${esc(m.title)}</h2>
    <div class="chgrid mt16">
-     <button class="optile" data-a="pdfOpen" data-x="${m.id}" data-k="notes"><span class="ic">${ic('book','l')}</span><span><span class="t">Notes</span><span class="s">PDF${d?'':' · outline'}</span></span></button>
-     <button class="optile qb" data-a="pdfOpen" data-x="${m.id}" data-k="qb"><span class="ic">${ic('listc','l')}</span><span><span class="t">Question Bank</span><span class="s">PDF · ${nq} questions</span></span></button>
+     ${tile('pdfOpen',`data-x="${m.id}" data-k="notes"`,'book','Notes','PDF',true)}
+     ${tile('go',`data-v="lesson" data-x="${m.id}"`,'play','Video','Chapter explained',false)}
+     ${tile('go',`data-v="pyqs" data-x="${m.id}"`,'file','PYQs','Sample papers',false)}
+     ${tile('pdfOpen',`data-x="${m.id}" data-k="qb"`,'listc','Question Bank','PDF',false)}
    </div>
-   <div class="card list mt16">
-     <button class="li" data-a="go" data-v="lesson" data-x="${m.id}">${ic('play')}<div class="grow"><div class="b6">Play the lesson</div><div class="tiny muted">${lessonSlides(m.id).length} slides · ${lpMM(lpTimes(lessonSlides(m.id)).total)}</div></div>${ic('right','chev')}</button>
-     <button class="li" data-a="quiz" data-st="chapter" data-x="${m.id}" data-n="5" ${mcqPool({type:'chapter',id:m.id}).length?'':'disabled'}>${ic('target')}<div class="grow"><div class="b6">${lastQ?'Retake the quiz':'Take the quiz'}</div><div class="tiny muted">5 questions${lastQ?` · last score ${lastQ.pct}%`:''}</div></div>${ic('right','chev')}</button>
-   </div>
-   <div class="row mt16" style="gap:8px">${prev?`<button class="btn soft sm grow" data-a="openCh" data-x="${prev.id}" data-r="1">${ic('left','s')} Previous</button>`:''}${next?`<button class="btn soft sm grow" data-a="openCh" data-x="${next.id}" data-r="1">Next chapter ${ic('right','s')}</button>`:''}</div>
+   <button class="btn gold full mt16" style="height:52px;font-size:15.5px" data-a="askChapter" data-x="${m.id}">${ic('spark')} Ask AI about this chapter</button>
   </div>`;
 };
-V.lesson = p => { const m=CH(p.x); return `${topbar(`Lesson · Chapter ${chNum(m)}`)}<div class="pad fade" style="padding-bottom:20px"><h2 class="serif" style="font-size:22px;color:var(--navy);margin:14px 0 10px">${esc(m.title)}</h2><div id="lesson">${lessonPlayer(m.id)}</div></div>`; };
+V.pyqs = p => { const m=CH(p.x), s=SUBJ(m.sid);
+  return `${topbar(`PYQs · ${s.short}`)}<div class="pad fade"><div class="banner mt12">AI-GENERATED SAMPLE PAPERS — NOT OFFICIAL COLLEGE QUESTION PAPERS</div>
+   <div class="card list mt12">${papersOf(s.id).map(pp=>`<button class="li" data-a="paper" data-x="${pp.id}">${ic('file')}<div class="grow"><div class="b6">${esc(pp.title)}</div><div class="tiny muted">${esc(s.name)}${pp.year?' · '+pp.year:''}</div></div>${ic('right','chev')}</button>`).join('')}</div><div style="height:20px"></div></div>`; };
+V.lesson = p => { const m=CH(p.x); return `${topbar(`Video · Chapter ${chNum(m)}`)}<div class="pad fade" style="padding-bottom:20px"><h2 class="serif" style="font-size:22px;color:var(--navy);margin:14px 0 10px">${esc(m.title)}</h2><div id="lesson">${lessonPlayer(m.id)}</div></div>`; };
 
 /* ---- in-chapter lesson: a mini-lecture built from the chapter's own notes ----
    intro → concept explanations (with the notes' tables / code / formulas as visuals) → worked example
@@ -4198,7 +4190,7 @@ function lessonPlayer(id){
      <button class="ib" data-a="lpStep" data-x="${id}" data-d="-1" aria-label="Previous slide" ${i===0?'disabled style="opacity:.35"':''}>${ic('left')}</button><button class="ib" data-a="lpStep" data-x="${id}" data-d="1" aria-label="Next slide" ${i===sl.length-1?'disabled style="opacity:.35"':''}>${ic('right')}</button>
      <div class="grow" data-a="lpSeekBar" data-x="${id}" style="cursor:pointer;padding:10px 0"><div class="bar g"><i id="lpbar" style="width:${pct(st[i]+el,total)}%"></i></div></div><span class="tiny muted" id="lptime" style="font-variant-numeric:tabular-nums">${lpMM(st[i]+el)} / ${lpMM(total)}</span></div>
      <details class="mt8"${LP&&LP.tsOpen?' open':''} data-ts="1"><summary class="small b7" style="cursor:pointer;color:var(--navy-3)">Lesson timestamps</summary><div class="list mt8">${sl.map((y,k)=>`<button class="li" style="padding:8px 4px" data-a="lpSeek" data-x="${id}" data-i="${k}"><span class="tag ${k===i?'gold':'navy'}" style="font-variant-numeric:tabular-nums">${lpMM(st[k])}</span><span class="grow small ${k===i?'b7':''}">${esc(y.label)}${y.kind==='concept'||y.kind==='watch'||y.kind==='example'?' — '+esc(y.title):''}</span></button>`).join('')}</div></details>
-     <div class="tiny muted mt8">${vs.watched?'✓ Lesson completed · ':''}${AI.tts?'Narrated · ':''}Resumes where you stopped</div></div></div>`;
+     </div></div>`;
 }
 
 /* ---------- 6. AI assistant: see a4-ai.js (V.assistant) ---------- */
@@ -4244,7 +4236,7 @@ function stuffList(items){
 /* ---------- Task flows: sample paper, quiz, result ---------- */
 V.paper = p => {
   const P=buildPaper(p.x), m=P.meta, show=!!p.key;
-  return `${topbar(m.title,{right:saveBtn('paper',p.x)})}<div class="pad fade">
+  return `${topbar(m.title)}<div class="pad fade">
    <div class="banner mt12">AI-GENERATED SAMPLE PAPER — NOT AN OFFICIAL COLLEGE QUESTION PAPER</div>
    <div class="page" style="min-height:0"><div style="text-align:center;font-family:var(--serif)">
      <div class="tiny" style="letter-spacing:.14em;color:var(--ink-3)">DG LEARN · PRACTICE MATERIAL</div>
@@ -4408,7 +4400,7 @@ function localAnswer(text){
   // 5. revision notes
   if(/revision|notes/.test(t)) return {text:revisionNote(c), src:src(c), save:{title:`Revision notes — ${c.title}`, sid:c.sid}};
   // 6. quiz
-  if(/test my|quiz|test me/.test(t)) return {text:`Let’s check your understanding of **${c.title}** with a quick quiz. You will get instant feedback and explanations, and your tracker will update.`, src:src(c), quiz:c.id};
+  if(/test my|quiz|test me/.test(t) && d){ const q=d.mcq.slice(0,3); return {text:`## Quick check — ${c.title}\n${q.map((x,i)=>`${i+1}. ${x[0]}\n${x[1].map((o,j)=>`  - (${'abcd'[j]}) ${o}`).join('\n')}`).join('\n')}\n\n**Answers:** ${q.map((x,i)=>`${i+1}-(${'abcd'[x[2]]})`).join(', ')}`, src:src(c)}; }
   // 7. explain / retrieve
   const generic = /this topic|this chapter|^explain( it)?$|explain simply|simply$/.test(t) || toks(text).length===0;
   if(generic && d) return {text:`## ${c.title}, simply\n${d.intro.split(/(?<=\.)\s/).slice(0,2).join(' ')}\n\n**The big ideas:**\n${d.key.map(k=>'- '+k).join('\n')}\n\n**One definition to remember:** **${d.defs[0][0]}** — ${d.defs[0][1]}`, src:src(c,0)};
@@ -4438,7 +4430,7 @@ ${ctxNotes(c)}`;
 }
 
 /* ---- Assistant view (the one AI chat; classmate doubts live here too) ---- */
-const SUGGEST=['Explain simply','Summarise','Quiz me','Important exam questions'];
+const SUGGEST=['Explain simply','Summarise','Important exam questions'];
 function matchDoubt(q, sid){
   const qt=toks(q); if(qt.length<2) return null; let best=null, bs=0;
   [...S.myDoubts, ...DG.doubts].forEach(d=>{ const t=d.q.toLowerCase(); const sc=qt.filter(w=>t.includes(w)).length + (d.s===sid?.5:0); if(sc>bs){ bs=sc; best=d; } });
@@ -4448,16 +4440,15 @@ function doubtAnswers(d){ return [...d.ans, ...(S.myAnswers[d.id]||[])]; }
 function findDoubt(id){ return S.myDoubts.find(d=>d.id===id) || DG.doubts.find(d=>d.id===id); }
 V.assistant = () => {
   const c=aiCtx(), s=SUBJ(c.sid), msgs=S.chat;
-  return `<header class="top b"><button class="ib" data-a="back">${ic('left')}</button><h1>AI Study Assistant</h1><button class="ib" data-a="doubtsSheet" aria-label="Classmate doubts">${ic('help')}</button>${msgs.length?`<button class="ib" data-a="clearChat" aria-label="Clear chat">${ic('trash','s')}</button>`:''}</header>
+  return `<header class="top b"><button class="ib" data-a="back">${ic('left')}</button><h1>AI helper</h1>${msgs.length?`<button class="ib" data-a="clearChat" aria-label="Clear chat">${ic('trash','s')}</button>`:''}</header>
   <div class="pad" style="padding-top:10px">
     <div class="row" style="gap:8px"><span class="tag ${useLive()?'ok':'gold'}">${useLive()?'Claude AI':'Offline mode'}</span><button class="chip grow" style="justify-content:flex-start;overflow:hidden" data-a="ctxPick">${ic('book','s')}<span class="trunc">${s.short} · ${esc(c.title)}</span>${ic('down','s')}</button></div>
     <div class="tiny muted mt8">${useLive()?'Answers use this chapter’s notes.':'Offline mode — answers come from DG Learn’s own notes.'}</div>
   </div>
   <div class="chat" id="chat">
-    ${!msgs.length?`<div class="card cp" style="text-align:center"><div class="sicon gold" style="margin:0 auto">${ic('spark')}</div><div class="b7 mt8">Ask about ${esc(c.title)}</div><div class="small muted">Explanations, summaries, quizzes, exam questions, code and statistics problems. Stuck? Tap ${ic('help','s')} to see what classmates asked.</div></div>`:''}
+    ${!msgs.length?`<div class="card cp" style="text-align:center"><div class="sicon gold" style="margin:0 auto">${ic('spark')}</div><div class="b7 mt8">Ask about ${esc(c.title)}</div><div class="small muted">Ask for an explanation, a summary, exam questions, help with code or a statistics problem.</div></div>`:''}
     ${msgs.map((m,i)=>m.r==='u'?`<div class="msg u">${esc(m.text)}</div>`:`<div class="msg a"><div class="doc">${m.pending&&!m.text?'<span class="dots"><span></span><span></span><span></span></span>':md(m.text)}</div>${m.src?`<div class="src">${ic('file','s')} ${esc(m.src)}</div>`:''}
-      ${m.doubt&&findDoubt(m.doubt)?(()=>{ const d=findDoubt(m.doubt), a=doubtAnswers(d)[0]; return `<div class="card cp mt8" style="background:var(--paper)"><div class="tiny b7 muted">CLASSMATES ASKED${d.mine?'':' · SAMPLE DISCUSSION'}</div><div class="small b6 mt8">${esc(d.q)}</div>${a?`<div class="small mt8">${esc(a.a)}</div>`:''}<button class="tiny b7 mt8" style="color:var(--navy-3)" data-a="doubtsSheet" data-x="${d.id}">Open discussion</button></div>`; })():''}
-      ${!m.pending?`<div class="row mt8" style="gap:6px;flex-wrap:wrap">${m.quiz?`<button class="btn sm" data-a="quiz" data-st="chapter" data-x="${m.quiz}" data-n="5">${ic('target','s')} Start 5-question quiz</button>`:''}<button class="btn sm soft" data-a="saveAI" data-i="${i}">${ic('bookmark','s')} ${m.saved?'Saved':'Save to My stuff'}</button>${m.ask&&!m.posted?`<button class="btn sm soft" data-a="postDoubt" data-i="${i}">${ic('help','s')} Ask classmates</button>`:''}${m.posted?'<span class="tag ok">Posted to classmates</span>':''}</div>`:''}</div>`).join('')}
+</div>`).join('')}
   </div>
   <div class="composer"><div class="chips" style="margin-bottom:8px">${SUGGEST.map(q=>`<button class="chip" data-a="suggest" data-x="${q}" ${AI.busy?'disabled':''}>${q}</button>`).join('')}</div>
     <form data-f="chat"><textarea name="q" rows="1" placeholder="Ask a question or paste code…" ${AI.busy?'disabled':''}></textarea><button class="send" ${AI.busy?'disabled':''} aria-label="Send">${ic('send')}</button></form></div>`;
@@ -4465,7 +4456,7 @@ V.assistant = () => {
 
 async function askAssistant(q){
   if(AI.busy || !q.trim()) return; S.chat.push({r:'u', text:q.trim()}); const m={r:'a', text:'', pending:true}; S.chat.push(m); AI.busy=true; render(); scrollChat();
-  const c=aiCtx(); if(/test my|quiz|test me/i.test(q)) m.quiz=c.id;
+  const c=aiCtx(); 
   m.ask = SUGGEST.includes(q.trim())?null:q.trim(); m.doubt = (matchDoubt(q, c.sid)||{}).id;
   try{
     if(useLive()){
@@ -4511,20 +4502,19 @@ function save(){ store.save(S); }
 const cur = () => NAV[NAV.length-1];
 function logIt(text){ S.log.unshift({text, at:Date.now()}); S.log=S.log.slice(0,50); }
 
-function startNav(){ NAV = (S.user && S.onboarded) ? [{v:'today'}] : [{v:'welcome'}]; }
+function startNav(){ NAV = (S.user && S.onboarded) ? [{v:'subjects'}] : [{v:'welcome'}]; }
 function leaving(){ if(LP && LP.playing) lpStop(); }
 function go(v, params={}){ leaving(); const c=cur(); if(c) c.y=window.scrollY; NAV.push({v, ...params}); render(); window.scrollTo(0,0); }
 function replace(v, params={}){ leaving(); NAV[NAV.length-1]={v, ...params}; render(); window.scrollTo(0,0); }
-function back(){ leaving(); if(NAV.length>1){ NAV.pop(); render(); window.scrollTo(0, cur().y||0); } else { NAV=[{v:'today'}]; render(); } }
+function back(){ leaving(); if(NAV.length>1){ NAV.pop(); render(); window.scrollTo(0, cur().y||0); } else { NAV=[{v:'subjects'}]; render(); } }
 function tab(v){ leaving(); NAV=[{v}]; render(); window.scrollTo(0,0); }
 
 const TABS=[['today','home','Today'],['subjects','book','Subjects'],['me','user','Me']];
 const NO_CHROME=new Set(['welcome','quiz','assistant']);
 function render(){
   const c=cur(); const app=$('#app'); let html='';
-  try{ html=(V[c.v]||V.today)(c); }catch(e){ console.error(e); html=`${topbar('Something went wrong')}<div class="pad">${empty('info','This screen could not be displayed.',`<button class="btn sm" data-a="tab" data-v="today">Go to Today</button>`)}</div>`; }
-  if(!NO_CHROME.has(c.v)) html += `<nav class="bnav">${TABS.map(([k,i,l])=>`<button class="${NAV[0].v===k?'on':''}" data-a="tab" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('')}</nav>`;
-  app.innerHTML=html; app.style.paddingBottom = NO_CHROME.has(c.v) ? '0' : '';
+  try{ html=(V[c.v]||V.subjects)(c); }catch(e){ console.error(e); html=`${topbar('Something went wrong')}<div class="pad">${empty('info','This screen could not be displayed.',`<button class="btn sm" data-a="tab" data-v="subjects">Go to Subjects</button>`)}</div>`; }
+  app.innerHTML=html; app.style.paddingBottom = '0';
   tick(); if(c.v==='assistant') scrollChat();
 }
 
@@ -4677,7 +4667,7 @@ const A = {
 /* ---- forms ---- */
 const F = {
   start:(fd)=>{ const name=(fd.get('name')||'').trim(); S.user={name:name||'Demo Student', demo:!name};
-    S.profile={degree:fd.get('degree'), dept:fd.get('dept'), year:+fd.get('year'), sem:+fd.get('sem')}; S.onboarded=true; save(); NAV=[{v:'today'}]; render(); window.scrollTo(0,0); },
+    S.profile={degree:fd.get('degree'), dept:fd.get('dept'), year:+fd.get('year'), sem:+fd.get('sem')}; S.onboarded=true; save(); NAV=[{v:'subjects'}]; render(); window.scrollTo(0,0); },
   profileSave:(fd)=>{ S.user.name=fd.get('name').trim()||S.user.name; S.profile={degree:fd.get('degree'), dept:fd.get('dept'), year:+fd.get('year'), sem:+fd.get('sem')}; save(); closeSheet(); render(); toast('Profile updated'); },
   askToday:(fd)=>{ const q=(fd.get('q')||'').trim(); if(!q) return; go('assistant'); askAssistant(q); },
   chat:(fd,form)=>{ const q=fd.get('q'); form.reset(); askAssistant(q); },
@@ -4848,7 +4838,7 @@ V.pdf = p => {
   return `${topbar(`${name} · Chapter ${chNum(m)}`,{right:`<button class="ib" data-a="askChapter" data-x="${m.id}" aria-label="Ask AI" style="color:var(--gold)">${ic('spark')}</button>${P?`<button class="ib" data-a="pdfSave" data-x="${m.id}" data-k="${p.k}" aria-label="Download PDF">${ic('dl')}</button>`:''}`})}
    <div class="pdfbar"><span class="tag ${p.k==='notes'?'navy':'bad'}">PDF</span><span class="small b6 grow trunc">${esc(P?P.file:m.title)}</span><span class="tiny muted" id="pdfpg">${P?`${P.pages} page${P.pages>1?'s':''}`:''}</span></div>
    <div class="pdfview" id="pdfview">${P? P.imgs.map((u,i)=>`<img class="pdfpage" src="${u}" alt="Page ${i+1} of ${P.pages}" data-pg="${i}" loading="lazy">`).join('') : `<div class="empty"><span class="dots"><span></span><span></span><span></span></span><div class="mt8">Preparing PDF…</div></div>`}</div>
-   ${P?`<div class="pad"><button class="btn full mt12" data-a="pdfSave" data-x="${m.id}" data-k="${p.k}">${ic('dl','s')} Download PDF</button>${p.k==='notes'?`<button class="btn soft full mt8" data-a="pdfOpen" data-x="${m.id}" data-k="qb">${ic('listc','s')} Open the Question Bank</button>`:`<button class="btn soft full mt8" data-a="quiz" data-st="chapter" data-x="${m.id}" data-n="5">${ic('target','s')} Take the 5-question quiz</button>`}<div style="height:16px"></div></div>`:''}`;
+   ${P?`<div class="pad"><button class="btn full mt12" data-a="pdfSave" data-x="${m.id}" data-k="${p.k}">${ic('dl','s')} Download PDF</button>${p.k==='notes'?`<button class="btn soft full mt8" data-a="pdfOpen" data-x="${m.id}" data-k="qb">${ic('listc','s')} Open the Question Bank</button>`:`<button class="btn soft full mt8" data-a="pdfOpen" data-x="${m.id}" data-k="notes">${ic('book','s')} Open the Notes</button>`}<div style="height:16px"></div></div>`:''}`;
 };
 </script>
 </body>
