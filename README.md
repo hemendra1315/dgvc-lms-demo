@@ -1,4 +1,4 @@
-# DG Learn — demo edition
+# DGVC Learn — demo edition
 
 Student-first learning app concept for D.G. Vaishnav College (B.Sc. Data Science, First Year sample content).
 

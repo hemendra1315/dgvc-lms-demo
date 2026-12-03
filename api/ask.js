@@ -1,4 +1,4 @@
-// DG Learn — server-side AI proxy (Vercel Function).
+// DGVC Learn — server-side AI proxy (Vercel Function).
 // The Anthropic API key lives only in the ANTHROPIC_API_KEY environment variable on Vercel; it is never sent to the browser.
 const MAX_MESSAGES = 20, MAX_CHARS = 60000;
 
@@ -10,7 +10,7 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
   if (!key) return res.status(503).json({ error: 'ai_not_configured' });
 
-  // Only accept calls from the DG Learn page itself (browsers send Sec-Fetch-Site).
+  // Only accept calls from the DGVC Learn page itself (browsers send Sec-Fetch-Site).
   const site = req.headers['sec-fetch-site'];
   if (site && site !== 'same-origin') return res.status(403).json({ error: 'forbidden' });
 
