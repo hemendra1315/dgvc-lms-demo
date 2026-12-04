@@ -157,7 +157,7 @@ textarea.inp{height:auto;min-height:96px;padding:12px 14px;resize:vertical}
 .code .lang{position:absolute;right:10px;top:6px;font-size:10px;color:#8891ab;text-transform:uppercase;letter-spacing:.08em;font-family:var(--sans)}
 .code.out{background:#f3f0e8;color:#2a3349;border:1px dashed #d8d2c2}
 .code.out:before{content:"OUTPUT";display:block;font-family:var(--sans);font-size:10px;letter-spacing:.1em;color:var(--ink-3);margin-bottom:4px;font-weight:700}
-.k{color:#f0b46a}.s{color:#9fd49b}.c{color:#7d87a3;font-style:italic}.n{color:#8fc3ff}.f{color:#e3a4ff}
+.code .k{color:#f0b46a}.code .s{color:#9fd49b}.code .c{color:#7d87a3;font-style:italic}.code .n{color:#8fc3ff}.code .f{color:#e3a4ff}
 .page{background:#fffefb;border:1px solid var(--line);border-radius:6px;box-shadow:0 2px 0 #efebe1,0 10px 30px rgba(19,33,63,.08);padding:26px 22px 20px;margin:14px 0;min-height:420px;position:relative}
 .page .ph{display:flex;justify-content:space-between;font-family:var(--sans);font-size:10.5px;color:var(--ink-3);letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
 .page .pf{font-family:var(--sans);font-size:11px;color:var(--ink-3);text-align:center;margin-top:18px}
@@ -262,7 +262,7 @@ button.card:active,button.tile:active,button.hero:active{transform:scale(.985)}
 .card{box-shadow:0 1px 2px rgba(19,33,63,.04),0 6px 18px rgba(19,33,63,.05)}
 
 .tag{white-space:nowrap}
-.brandmark{width:38px;height:38px;border-radius:12px;border:1.5px solid var(--gold);color:var(--gold);display:grid;place-items:center;margin-right:2px}
+.brandmark{width:38px;height:38px;border-radius:12px;background:var(--navy);color:var(--gold-2);box-shadow:0 4px 12px rgba(19,33,63,.18);display:grid;place-items:center;margin-right:2px}
 .chno{width:30px;height:30px;border-radius:10px;background:var(--grey);color:var(--navy);display:grid;place-items:center;font-weight:800;font-size:12.5px;flex:none}.chno.ip{background:var(--gold-soft);color:#8a6a2e}.chno.done{background:var(--ok);color:#fff}
 
 .chgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -296,6 +296,49 @@ button.card:active,button.tile:active,button.hero:active{transform:scale(.985)}
 .optile .s{display:block;font-size:12px;color:#b9c1d6;margin-top:4px;font-weight:600}
 .optile.qb{background:#fff;color:var(--navy);border:1px solid var(--line);box-shadow:0 6px 18px rgba(19,33,63,.06)}
 .optile.qb .ic{background:var(--gold-soft);color:#8a6a2e}.optile.qb .s{color:var(--ink-3)}
+
+/* ---- UI refresh: subject cards, continue card, chapter tiles, nav, transitions, press states ---- */
+button{-webkit-tap-highlight-color:transparent}
+.card,.li,.toc-row,.chip,.sj2,.cont,.optile,.drow,.btn{transition:transform .12s ease,box-shadow .15s ease,background .15s}
+.li:active,.toc-row:active,.chip:active,.btn:active,button.card:active{transform:scale(.98)}
+.scr.nf{animation:navF .3s cubic-bezier(.2,.8,.2,1)}
+.scr.nb{animation:navB .3s cubic-bezier(.2,.8,.2,1)}
+.scr.nt{animation:fd .2s ease}
+.scr.nf .fade,.scr.nb .fade,.scr.nt .fade{animation:none}
+@keyframes navF{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+@keyframes navB{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+.bnav .ico{width:22px;height:22px}
+.bnav button{position:relative;transition:color .15s}
+.bnav button .pill{display:grid;place-items:center;width:52px;height:30px;border-radius:999px;transition:background .2s}
+.bnav button.on .pill{background:var(--gold-soft)}
+.bnav button.on{color:var(--navy)}
+.bnav button.on:before{display:none}
+.cont{width:100%;display:flex;align-items:center;gap:12px;text-align:left;margin-top:16px;padding:14px;border-radius:18px;background:var(--navy);color:#fff;box-shadow:0 12px 28px rgba(19,33,63,.22);position:relative;overflow:hidden}
+.cont:before{content:"";position:absolute;width:180px;height:180px;right:-70px;top:-90px;border-radius:50%;background:radial-gradient(circle,rgba(201,168,101,.35),transparent 70%)}
+.cont:active{transform:scale(.98)}
+.cont .pdfic{width:40px;height:40px}
+.cont .ci{width:44px;height:44px;border-radius:13px;background:rgba(255,255,255,.1);color:var(--gold-2);display:grid;place-items:center;flex:none}
+.cont .k{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold-2);font-weight:700}
+.cont .t{display:block;font-weight:700;font-size:15.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cont .s{display:block;font-size:12.5px;color:#b9c1d6;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cont .go{width:36px;height:36px;border-radius:50%;background:var(--gold);display:grid;place-items:center;flex:none;color:#fff}
+.sj2{display:flex;flex-direction:column;align-items:stretch;gap:10px;text-align:left;padding:14px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 2px rgba(19,33,63,.04),0 6px 18px rgba(19,33,63,.05);animation:rowIn .35s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 40ms)}
+.sj2:active{transform:scale(.97)}
+.sj2 .r1{display:flex;align-items:center;justify-content:space-between}
+.sj2 .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--ac) 13%,#fff);color:var(--ac)}
+.sj2 .cnt{font-size:11px;font-weight:700;color:var(--ink-3);background:var(--grey);padding:3px 8px;border-radius:999px}
+.sj2 .t{font-weight:700;font-size:15px;line-height:1.25;color:var(--navy);min-height:38px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sj2 .pb{height:5px;border-radius:9px;background:var(--grey-2);overflow:hidden}.sj2 .pb i{display:block;height:100%;border-radius:9px;background:var(--ac)}
+.sj2 .meta{font-size:11.5px;color:var(--ink-3);font-weight:600;margin-top:-4px}
+.chhead .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:700;display:flex;align-items:center;gap:8px}
+.stchip{font-size:10.5px;letter-spacing:.02em;text-transform:none;padding:3px 8px;border-radius:999px;background:var(--grey);color:var(--ink-2);font-weight:700}
+.stchip.ip{background:#fff4dc;color:#8a6a2e}.stchip.done{background:var(--ok-soft);color:var(--ok)}
+.optile{aspect-ratio:auto;min-height:132px;background:#fff;color:var(--navy);border:1px solid var(--line);box-shadow:0 1px 2px rgba(19,33,63,.04),0 6px 18px rgba(19,33,63,.05);gap:14px}
+.optile .ic{background:color-mix(in srgb,var(--ac) 13%,#fff);color:var(--ac)}
+.optile .t{font-family:var(--sans);font-size:16.5px;font-weight:700}
+.optile .s{color:var(--ink-3)}
+.optile .s.on{color:var(--ac)}
+.libsec{font-size:11.5px;font-weight:700;color:var(--ink-3);letter-spacing:.08em;text-transform:uppercase;margin:22px 0 8px}
 /* ---- notes file list (Drive-style) ---- */
 .drvhead{padding:6px 20px 6px}
 .drvhead .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:700}
@@ -354,6 +397,7 @@ button.card:active,button.tile:active,button.hero:active{transform:scale(.985)}
 .paperwrap{animation:sheetUp .45s cubic-bezier(.2,.8,.2,1)}
 @keyframes sheetUp{from{transform:translateY(48px);opacity:0}to{transform:none;opacity:1}}
 @media(min-width:960px){
+  .bnav{position:sticky;transform:none;left:auto;bottom:0;border-radius:0 0 28px 28px}
   .gdfab{position:sticky;margin:-80px 16px 24px auto;width:max-content;bottom:24px;right:auto}
   .gdsnack{position:sticky;margin:0 16px 12px;bottom:96px;left:auto;right:auto}
   .gdcanvas{padding-bottom:40px}
@@ -367,7 +411,7 @@ button.card:active,button.tile:active,button.hero:active{transform:scale(.985)}
     <h2>DGVC Learn</h2>
     <div>A student-first learning app for D.G. Vaishnav College, populated with an illustrative B.Sc. Data Science First Year curriculum.</div>
     <div class="b7" style="margin-top:18px;color:var(--navy)">Suggested demo journey</div>
-    <ol><li>Tap Start</li><li>See Today and the exam countdown</li><li>Subjects → Fundamentals of Data Science</li><li>Expand Unit 1, open a chapter</li><li>Read the notes, play the lesson</li><li>Take the 5-question quiz</li><li>Ask AI to explain a concept</li><li>Back to Today — the plan has updated</li></ol>
+    <ol><li>Tap Start</li><li>See Home and the exam countdown</li><li>Subjects → Fundamentals of Data Science</li><li>Expand Unit 1, open a chapter</li><li>Read the notes, play the lesson</li><li>Take the 5-question quiz</li><li>Ask AI to explain a concept</li><li>Back to Home — the plan has updated</li></ol>
     <div class="small" style="margin-top:18px">Curriculum, sample papers and exam dates are illustrative and not endorsed by the college. Progress is stored in this browser only.</div>
   </aside>
   <div id="app"></div>
@@ -4136,7 +4180,8 @@ V.today = () => {
 
    ${done.length?`<div class="card cp mt16" style="background:var(--ok-soft);border-color:#cfe6da"><div class="tiny b7" style="color:var(--ok)">DONE TODAY</div>${done.slice(0,4).map(l=>`<div class="row small mt8">${ic('check','s')}<span class="grow">${esc(l.text)}</span></div>`).join('')}</div>`:''}
 
-   ${cont?`<div class="sec"><h3>Continue learning</h3></div>
+   ${lastOpened()?contCard():''}
+   ${cont&&!lastOpened()?`<div class="sec"><h3>Continue learning</h3></div>
    <button class="card cp row" style="width:100%;text-align:left" data-a="openCh" data-x="${cont.id}">${subjIcon(SUBJ(cont.sid))}<div class="grow"><div class="tiny muted b7">${SUBJ(cont.sid).short} · CHAPTER ${chNum(cont)} · ${STLABEL[status(cont.id)].toUpperCase()}</div><div class="b7 trunc">${esc(cont.title)}</div></div>${ic('right','chev')}</button>`:''}
 
    <div class="sec"><h3>Ask anything</h3></div>
@@ -4153,8 +4198,9 @@ V.subjects = p => {
    <div class="row"><div class="brandmark">${ic('cap','s')}</div><div class="grow"><div class="serif b7" style="font-size:19px;line-height:1;color:var(--navy)">DGVC Learn</div><div class="tiny" style="letter-spacing:.12em;color:var(--gold);font-weight:700;margin-top:3px">D.G. VAISHNAV COLLEGE</div></div><button data-a="profile" style="width:40px;height:40px;border-radius:13px;background:var(--navy);color:var(--gold-2);font-weight:800" aria-label="Profile">${initials()}</button></div>
    <h2 class="serif" style="font-size:26px;font-weight:600;color:var(--navy);margin:20px 0 2px">Subjects</h2>
    <div class="small muted">${esc(S.profile.degree||'B.Sc.')} ${esc(S.profile.dept||'Data Science')} · ${YEARS[S.profile.year||1]}</div>
-   <div class="seg mt12">${[1,2].map(n=>`<button class="${sem===n?'on':''}" data-a="semView" data-x="${n}">${SEMNAME(n)}</button>`).join('')}</div>
-   <div class="chgrid mt12">${subjectsOf(sem).map(s=>`<button class="sjtile" data-a="go" data-v="subject" data-x="${s.id}" aria-label="${esc(s.name)}"><span class="ic">${ic(s.icon,'l')}</span><span class="t">${esc(s.name)}</span></button>`).join('')}</div>
+   ${contCard()}
+   <div class="seg mt16">${[1,2].map(n=>`<button class="${sem===n?'on':''}" data-a="semView" data-x="${n}">${SEMNAME(n)}</button>`).join('')}</div>
+   <div class="chgrid mt12">${subjectsOf(sem).map((s,i)=>{ const cs=chaptersOf(s.id), pr=subjProg(s.id), t=pr.done+pr.ip; return `<button class="sj2" style="--ac:${subjAccent(s.id)};--i:${i}" data-a="go" data-v="subject" data-x="${s.id}" aria-label="${esc(s.name)}"><span class="r1"><span class="ic">${ic(s.icon,'l')}</span><span class="cnt">${cs.length} chapters</span></span><span class="t">${esc(s.name)}</span><span class="pb"><i style="width:${pct(t,cs.length)}%"></i></span><span class="meta">${t?`${t} of ${cs.length} opened`:'Not started yet'}</span></button>`; }).join('')}</div>
    <div class="foot">Demo edition · sample academic content for illustration</div></div></div>`;
 };
 
@@ -4168,17 +4214,19 @@ V.subject = p => {
 };
 
 V.chapter = p => {
-  const m=CH(p.x), s=SUBJ(m.sid);
-  const tile=(a,k,icon,label,sub,dark)=>`<button class="optile ${dark?'':'qb'}" data-a="${a}" ${k} ><span class="ic">${ic(icon,'l')}</span><span><span class="t">${label}</span><span class="s">${sub}</span></span></button>`;
-  return `${topbar(`${s.short} · Chapter ${chNum(m)}`)}
-  <div class="pad fade" style="padding-bottom:24px">
-   <div class="tiny b7 mt16" style="letter-spacing:.1em;color:var(--gold)">CHAPTER ${chNum(m)}</div>
-   <h2 class="serif" style="font-size:27px;line-height:1.2;margin:6px 0 4px;color:var(--navy)">${esc(m.title)}</h2>
+  const m=CH(p.x), s=SUBJ(m.sid), st=status(m.id), files=noteFiles(m.id);
+  const opened=k=>!!((S.opened||{})[m.id+':'+k]); const nOpen=files.filter(f=>opened(f.k)).length; const vid=(S.videos||{})[m.id];
+  const tile=(a,k,icon,label,sub,ac,on)=>`<button class="optile" style="--ac:${ac}" data-a="${a}" ${k} ><span class="ic">${ic(icon,'l')}</span><span><span class="t">${label}</span><span class="s ${on?'on':''}">${sub}</span></span></button>`;
+  return `${topbar(s.name)}
+  <div class="pad fade chhead" style="padding-bottom:24px">
+   <div class="k mt16">Chapter ${chNum(m)} <span class="stchip ${st}">${STLABEL[st]}</span></div>
+   <h2 class="serif" style="font-size:28px;line-height:1.15;margin:8px 0 4px;color:var(--navy)">${esc(m.title)}</h2>
+   ${m.gist?`<div class="small muted">${esc(m.gist)}</div>`:''}
    <div class="chgrid mt16">
-     ${tile('go',`data-v="notes" data-x="${m.id}"`,'book','Notes',`${noteFiles(m.id).length} PDF${noteFiles(m.id).length>1?'s':''}`,true)}
-     ${tile('go',`data-v="lesson" data-x="${m.id}"`,'play','Video','Chapter explained',false)}
-     ${tile('go',`data-v="pyqs" data-x="${m.id}"`,'file','PYQs','Sample papers',false)}
-     ${tile('pdfOpen',`data-x="${m.id}" data-k="qb"`,'listc','Question Bank','PDF',false)}
+     ${tile('go',`data-v="notes" data-x="${m.id}"`,'book','Notes', nOpen?`${nOpen} of ${files.length} opened`:`${files.length} PDF${files.length>1?'s':''}`,'#2f5fd0',nOpen)}
+     ${tile('go',`data-v="lesson" data-x="${m.id}"`,'play','Video', vid&&vid.pos>0?`Resume · part ${vid.pos+1}`:'Chapter explained','#d6456b',vid&&vid.pos>0)}
+     ${tile('go',`data-v="pyqs" data-x="${m.id}"`,'file','PYQs','Sample papers','#c27c0e',false)}
+     ${tile('pdfOpen',`data-x="${m.id}" data-k="qb"`,'listc','Question Bank', opened('qb')?'Opened':'With answer key','#1f8f4e',opened('qb'))}
    </div>
    <button class="btn gold full mt16" style="height:52px;font-size:15.5px" data-a="askChapter" data-x="${m.id}">${ic('spark')} Ask AI about this chapter</button>
   </div>`;
@@ -4276,7 +4324,7 @@ V.me = p => {
   const pr=S.profile, ap=allProg(), sp=semProg(pr.sem), qs=S.quizzes; const by={}; qs.forEach(q=>(by[q.sid]=by[q.sid]||[]).push(q.pct));
   const q=(p.q||'').toLowerCase(); const stuff=S.saved.map(s=>({s,m:savedMeta(s)})).filter(({m})=>!q||(m.title+' '+m.sub).toLowerCase().includes(q));
   const ex=S.exams.filter(e=>SUBJ(e.sid).sem===pr.sem).sort((a,b)=>new Date(a.date)-new Date(b.date));
-  return `${topbar('Me',{back:false})}<div class="pad fade">
+  return `${topbar('Profile',{back:false})}<div class="pad fade">
    <div class="card cp mt12 row"><div style="width:58px;height:58px;border-radius:18px;background:var(--navy);color:var(--gold-2);display:grid;place-items:center;font-weight:800;font-size:20px">${initials()}</div>
      <div class="grow"><div class="b7" style="font-size:17px">${esc(S.user.name)}</div><div class="small muted">${esc(pr.degree)} ${esc(pr.dept)} · ${YEARS[pr.year]} · ${SEMNAME(pr.sem)}</div></div><button class="btn sm soft" data-a="editProfile">${ic('edit','s')} Edit</button></div>
 
@@ -4572,19 +4620,24 @@ function save(){ store.save(S); }
 const cur = () => NAV[NAV.length-1];
 function logIt(text){ S.log.unshift({text, at:Date.now()}); S.log=S.log.slice(0,50); }
 
-function startNav(){ NAV = (S.user && S.onboarded) ? [{v:'subjects'}] : [{v:'welcome'}]; }
+let NAVDIR='';
+function startNav(){ NAV = (S.user && S.onboarded) ? [{v:'today'}] : [{v:'welcome'}]; }
 function leaving(){ if(LP && LP.playing) lpStop(); }
-function go(v, params={}){ leaving(); const c=cur(); if(c) c.y=window.scrollY; NAV.push({v, ...params}); render(); window.scrollTo(0,0); }
+function go(v, params={}){ leaving(); const c=cur(); if(c) c.y=window.scrollY; NAV.push({v, ...params}); NAVDIR='nf'; render(); window.scrollTo(0,0); }
 function replace(v, params={}){ leaving(); NAV[NAV.length-1]={v, ...params}; render(); window.scrollTo(0,0); }
-function back(){ leaving(); if(NAV.length>1){ NAV.pop(); render(); window.scrollTo(0, cur().y||0); } else { NAV=[{v:'subjects'}]; render(); } }
-function tab(v){ leaving(); NAV=[{v}]; render(); window.scrollTo(0,0); }
+function back(){ leaving(); NAVDIR='nb'; if(NAV.length>1){ NAV.pop(); render(); window.scrollTo(0, cur().y||0); } else { NAV=[{v:'today'}]; render(); } }
+function tab(v){ leaving(); if(v==='assistant'){ go('assistant'); return; } NAVDIR='nt'; NAV=[{v}]; render(); window.scrollTo(0,0); }
 
-const TABS=[['today','home','Today'],['subjects','book','Subjects'],['me','user','Me']];
+const TABS=[['today','home','Home'],['subjects','book','Subjects'],['library','bookmark','Library'],['assistant','spark','Ask AI'],['me','user','Profile']];
+const NAV_VIEWS=new Set(['today','subjects','library','me','subject','chapter','notes','pyqs']);
+const NO_ANIM=new Set(['pdf','assistant','lesson','quiz','welcome','signup','result']);
+function bnav(){ const root=NAV[0].v; return `<nav class="bnav">${TABS.map(([v,i,l])=>`<button class="${root===v?'on':''}" data-a="tab" data-v="${v}" aria-label="${l}"><span class="pill">${ic(i)}</span>${l}</button>`).join('')}</nav>`; }
 const NO_CHROME=new Set(['welcome','signup','quiz','assistant','pdf']);
 function render(){
   const c=cur(); const app=$('#app'); let html='';
   try{ html=(V[c.v]||V.subjects)(c); }catch(e){ console.error(e); html=`${topbar('Something went wrong')}<div class="pad">${empty('info','This screen could not be displayed.',`<button class="btn sm" data-a="tab" data-v="subjects">Go to Subjects</button>`)}</div>`; }
-  app.innerHTML=html; app.style.paddingBottom = '0';
+  const showNav=NAV_VIEWS.has(c.v) && S.user && S.onboarded; const anim=(NAVDIR && !NO_ANIM.has(c.v))?NAVDIR:''; NAVDIR='';
+  app.innerHTML=`<div class="scr ${anim}">${html}</div>`+(showNav?bnav():''); app.style.paddingBottom = showNav?'84px':'0';
   tick(); if(c.v==='assistant') scrollChat();
   if(c.v==='pdf') pdfWire(c); else if(PDFV.onScroll){ window.removeEventListener('scroll',PDFV.onScroll); PDFV.onScroll=null; PDFV.key=null; }
 }
@@ -4743,10 +4796,10 @@ const A = {
 const F = {
   login:(fd)=>{ const roll=String(fd.get('roll')||'').trim().toUpperCase(), a=S.accounts[roll];
     if(!a || a.pw!==hashPw(fd.get('pw'))){ replace('welcome',{err:'Roll number or password is incorrect.', roll}); return; }
-    S.user={name:a.name, roll}; S.profile=Object.assign({degree:'B.Sc.',dept:'Data Science',year:1,sem:1}, a.profile||{}); S.onboarded=true; save(); NAV=[{v:'subjects'}]; render(); window.scrollTo(0,0); toast('Welcome back, '+a.name.split(' ')[0]); },
+    S.user={name:a.name, roll}; S.profile=Object.assign({degree:'B.Sc.',dept:'Data Science',year:1,sem:1}, a.profile||{}); S.onboarded=true; save(); NAV=[{v:'today'}]; render(); window.scrollTo(0,0); toast('Welcome back, '+a.name.split(' ')[0]); },
   signup:(fd)=>{ const name=String(fd.get('name')||'').trim(), roll=String(fd.get('roll')||'').trim().toUpperCase();
     if(S.accounts[roll]){ replace('signup',{err:'An account with this roll number already exists. Log in instead.', name, roll}); return; }
-    const prof={degree:fd.get('degree')||'B.Sc.', dept:fd.get('dept')||'Data Science', year:+fd.get('year')||1, sem:+fd.get('sem')||1}; S.accounts[roll]={name, pw:hashPw(fd.get('pw')), profile:prof}; S.user={name, roll}; S.profile=prof; S.onboarded=true; save(); NAV=[{v:'subjects'}]; render(); window.scrollTo(0,0); toast('Account created'); },
+    const prof={degree:fd.get('degree')||'B.Sc.', dept:fd.get('dept')||'Data Science', year:+fd.get('year')||1, sem:+fd.get('sem')||1}; S.accounts[roll]={name, pw:hashPw(fd.get('pw')), profile:prof}; S.user={name, roll}; S.profile=prof; S.onboarded=true; save(); NAV=[{v:'today'}]; render(); window.scrollTo(0,0); toast('Account created'); },
   profileSave:(fd)=>{ S.user.name=fd.get('name').trim()||S.user.name; S.profile={degree:fd.get('degree'), dept:fd.get('dept'), year:+fd.get('year'), sem:+fd.get('sem')}; if(S.user.roll&&S.accounts[S.user.roll]){ S.accounts[S.user.roll].name=S.user.name; S.accounts[S.user.roll].profile=S.profile; } if(cur().v==='subjects') delete cur().sem; save(); closeSheet(); render(); toast('Profile updated'); },
   askToday:(fd)=>{ const q=(fd.get('q')||'').trim(); if(!q) return; go('assistant'); askAssistant(q); },
   chat:(fd,form)=>{ const q=fd.get('q'); form.reset(); askAssistant(q); },
@@ -4912,6 +4965,28 @@ async function chapterPdf(id, kind){
   return _pdfs[key]={imgs, blob, file, pages:imgs.length, title:meta.title};
 }
 
+/* ---- UI refresh helpers ---- */
+const ACCENTS=['#2f5fd0','#0f8b8d','#7a4fd6','#c27c0e','#d6456b','#1f8f4e','#3d6fb6','#b5541c'];
+function subjAccent(sid){ const all=[...new Set(allChapters().map(c=>c.sid))]; const i=Math.max(0,all.indexOf(sid)); return ACCENTS[i%ACCENTS.length]; }
+function lastOpened(){ const o=S.opened||{}; const ks=Object.keys(o).filter(k=>{ try{ return !!CH(k.split(':')[0]); }catch(e){ return false; } }).sort((a,b)=>o[b]-o[a]); return ks[0]||null; }
+function contCard(){
+  const k=lastOpened();
+  if(k){ const [x,kind]=k.split(':'); const m=CH(x), s=SUBJ(m.sid);
+    return `<button class="cont" data-a="pdfOpen" data-x="${x}" data-k="${kind}">${PDFIC}<span class="grow" style="min-width:0;position:relative"><span class="k">Continue reading</span><span class="t">${esc(docName(x,kind))}</span><span class="s">${esc(s.short)} · Ch ${chNum(m)} · ${esc(m.title)}</span></span><span class="go">${ic('play','s')}</span></button>`; }
+  const r=(S.recent||[])[0]; if(r){ const m=CH(r), s=SUBJ(m.sid);
+    return `<button class="cont" data-a="openCh" data-x="${r}"><span class="ci">${ic('book')}</span><span class="grow" style="min-width:0;position:relative"><span class="k">Pick up where you left off</span><span class="t">${esc(m.title)}</span><span class="s">${esc(s.name)} · Chapter ${chNum(m)}</span></span><span class="go">${ic('play','s')}</span></button>`; }
+  return '';
+}
+V.library = () => {
+  const o=S.opened||{}; const ks=Object.keys(o).filter(k=>{ try{ return !!CH(k.split(':')[0]); }catch(e){ return false; } }).sort((a,b)=>o[b]-o[a]).slice(0,20);
+  const rec=(S.recent||[]).slice(0,8);
+  const files=ks.map((k,i)=>{ const [x,kind]=k.split(':'); const m=CH(x); const f=kind==='qb'?{k:'qb',name:'Question bank',desc:`${SUBJ(m.sid).short} · Ch ${chNum(m)} · ${m.title}`}:{...(noteFiles(x).find(f=>f.k===kind)||{k:kind,name:docName(x,kind)}), desc:`${SUBJ(m.sid).short} · Ch ${chNum(m)} · ${m.title}`}; return fileRow(m,f,i); }).join('');
+  return `<div class="fade" style="padding-bottom:20px">
+   <div class="pad" style="padding-bottom:0;padding-top:16px"><h2 class="serif" style="font-size:26px;font-weight:600;color:var(--navy);margin:6px 0 2px">Your library</h2><div class="small muted">Everything you have opened, in one place</div></div>
+   ${ks.length?`<div class="drvlbl">Recently opened</div>${files}`:`<div class="pad">${empty('book','<b>Nothing here yet</b><br>Open any chapter’s notes or question bank and it will appear here.',`<button class="btn sm" data-a="tab" data-v="subjects">Browse subjects</button>`)}</div>`}
+   ${rec.length?`<div class="drvlbl">Recent chapters</div><div class="pad" style="padding-top:0"><div class="card toc">${rec.map(id=>{ const c=CH(id); return `<button class="toc-row" data-a="openCh" data-x="${c.id}"><span class="n">${SUBJ(c.sid).short}</span><span class="t">${esc(c.title)}</span></button>`; }).join('')}</div></div>`:''}
+  </div>`;
+};
 /* Notes: a Drive-style list of PDFs per chapter; each opens as a Google Docs-style document */
 const PDFIC='<svg class="pdfic" viewBox="0 0 40 40" aria-hidden="true"><path d="M11 3h13l8 8v24a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="#fff" stroke="#dadce0" stroke-width="1.2"/><path d="M24 3v6a2 2 0 0 0 2 2h6" fill="#f1f3f4" stroke="#dadce0" stroke-width="1.2"/><rect x="4" y="19" width="23" height="11" rx="2" fill="#d93025"/><text x="15.5" y="27.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="7.6" fill="#fff">PDF</text></svg>';
 const EXRX=/^## (Worked example|Example|Common errors|Practice)/i;
