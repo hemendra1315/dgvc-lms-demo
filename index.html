@@ -339,6 +339,39 @@ button{-webkit-tap-highlight-color:transparent}
 .optile .s{color:var(--ink-3)}
 .optile .s.on{color:var(--ac)}
 .libsec{font-size:11.5px;font-weight:700;color:var(--ink-3);letter-spacing:.08em;text-transform:uppercase;margin:22px 0 8px}
+
+/* ---- UX & effects ---- */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}
+::view-transition-group(sj-hero){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-old(sj-hero),::view-transition-new(sj-hero){height:100%;object-fit:cover}
+.sjhero{view-transition-name:sj-hero;margin-top:12px;padding:18px;border-radius:22px;background:color-mix(in srgb,var(--ac) 10%,#fff);border:1px solid color-mix(in srgb,var(--ac) 22%,#fff);display:flex;flex-direction:column;gap:12px}
+.sjhero .ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:#fff;color:var(--ac);box-shadow:0 4px 14px color-mix(in srgb,var(--ac) 25%,transparent)}
+.sjhero h2{font-family:var(--serif);font-size:27px;line-height:1.15;color:var(--navy);margin:0;font-weight:600;transform-origin:left center}
+.sjhero .meta{font-size:12.5px;color:var(--ink-2);font-weight:600}
+.sjhero .pb{height:6px;border-radius:9px;background:rgba(255,255,255,.8);overflow:hidden}.sjhero .pb i{display:block;height:100%;border-radius:9px;background:var(--ac);animation:grow .9s .15s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{width:0}}
+.sj2 .pb i,.bar>i{animation:grow .9s cubic-bezier(.2,.8,.2,1) both}
+/* collapsing titles */
+.minibar{position:sticky;top:0;height:0;z-index:25}
+.minibar>div{height:54px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:var(--navy);background:rgba(250,248,243,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);transform:translateY(-100%);opacity:0;transition:transform .25s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.minibar.on>div{transform:none;opacity:1}
+.bigtitle{transform-origin:left bottom;will-change:transform}
+.top.ct h1{opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s}
+.top.ct.on h1{opacity:1;transform:none}
+.top.ct{border-bottom-color:transparent;transition:border-color .2s}.top.ct.on{border-bottom-color:var(--line)}
+/* sliding tab pill */
+.bnav button.on .pill{background:transparent}
+.bnav button{z-index:1}
+.bpill{position:absolute;border-radius:999px;background:var(--gold-soft);z-index:0;pointer-events:none}
+/* typing caret */
+.caret{display:inline-block;width:7px;height:15px;margin-left:2px;vertical-align:-2px;background:var(--gold);border-radius:1px;animation:blink .8s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+/* swipe back hint */
+.swipeshade{position:fixed;inset:0 auto 0 0;width:28px;z-index:60;pointer-events:none;background:linear-gradient(90deg,rgba(19,33,63,.18),transparent);opacity:0;transition:opacity .15s}
+.demo-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;border-radius:14px;margin-top:10px;background:var(--navy);color:#fff;font-weight:700;font-size:15px;box-shadow:0 8px 20px rgba(19,33,63,.22)}
+.demo-btn .ico{color:var(--gold-2)}
+.demo-btn:active{transform:scale(.98)}
+.ordiv{display:flex;align-items:center;gap:10px;color:var(--ink-3);font-size:12px;margin:12px 0 2px}.ordiv:before,.ordiv:after{content:"";flex:1;height:1px;background:var(--line)}
 /* ---- notes file list (Drive-style) ---- */
 .drvhead{padding:6px 20px 6px}
 .drvhead .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:700}
@@ -411,7 +444,7 @@ button{-webkit-tap-highlight-color:transparent}
     <h2>DGVC Learn</h2>
     <div>A student-first learning app for D.G. Vaishnav College, populated with an illustrative B.Sc. Data Science First Year curriculum.</div>
     <div class="b7" style="margin-top:18px;color:var(--navy)">Suggested demo journey</div>
-    <ol><li>Tap Start</li><li>See Home and the exam countdown</li><li>Subjects → Fundamentals of Data Science</li><li>Expand Unit 1, open a chapter</li><li>Read the notes, play the lesson</li><li>Take the 5-question quiz</li><li>Ask AI to explain a concept</li><li>Back to Home — the plan has updated</li></ol>
+    <ol><li>Tap “Try the demo”</li><li>See Home and the exam countdown</li><li>Subjects → Fundamentals of Data Science</li><li>Expand Unit 1, open a chapter</li><li>Read the notes, play the lesson</li><li>Take the 5-question quiz</li><li>Ask AI to explain a concept</li><li>Back to Home — the plan has updated</li></ol>
     <div class="small" style="margin-top:18px">Curriculum, sample papers and exam dates are illustrative and not endorsed by the college. Progress is stored in this browser only.</div>
   </aside>
   <div id="app"></div>
@@ -4103,7 +4136,7 @@ function topbar(title, o={}){
 const saveBtn = (type, id) => { const on=isSaved(type,id); return `<button class="ib" data-a="toggleSave" data-t="${type}" data-x="${esc(id)}" aria-label="${on?'Remove from My stuff':'Save to My stuff'}">${ic(on?'bookmarkf':'bookmark')}</button>`; };
 const stDot = id => { const s=status(id); return `<span class="st ${s}">${s==='done'?ic('check','s'):s==='ip'?'<b style="font-size:10px">•</b>':''}</span>`; };
 const progBar = (p, cls='') => `<div class="bar ${cls}"><i style="width:${p}%"></i></div>`;
-const ring = (p, cls='', label) => `<div class="ring ${cls}" style="--p:${p}"><div>${label??p+'%'}</div></div>`;
+const ring = (p, cls='', label) => `<div class="ring ${cls}" style="--p:${p}"><div ${label==null?`data-count="${p}"`:''}>${label??p+'%'}</div></div>`;
 const subjIcon = (s, cls='') => `<div class="sicon ${cls}">${ic(s.icon)}</div>`;
 const empty = (icon, text, btn='') => `<div class="empty">${ic(icon)}<div>${text}</div>${btn?`<div class="mt12">${btn}</div>`:''}</div>`;
 const note = (txt, cls='') => `<div class="note ${cls}">${ic('info','s')}<div>${txt}</div></div>`;
@@ -4131,6 +4164,8 @@ V.welcome = p => `<div class="welcome fade">${authHead()}
     <div class="field"><label>Roll number</label><input class="inp" name="roll" required autocomplete="username" autocapitalize="characters" placeholder="e.g. 24DS017" value="${esc(p.roll||'')}"></div>
     <div class="field"><label>Password</label><input class="inp" name="pw" type="password" required autocomplete="current-password" placeholder="Your password"></div>
     <button class="btn gold full" style="height:50px;font-size:16px">Log in</button>
+    <div class="ordiv">or</div>
+    <button type="button" class="demo-btn" data-a="demoLogin">${ic('play','s')} Try the demo — no sign-up</button>
     <div class="small muted mt12" style="text-align:center">New student? <button type="button" class="b7" style="color:var(--navy-3)" data-a="authGo" data-v="signup">Sign up</button></div>
     <div class="tiny muted mt8" style="text-align:center">Demo edition · accounts are saved on this device</div>
   </form></div>`;
@@ -4168,10 +4203,10 @@ V.today = () => {
   const pr=S.profile, sp=semProg(pr.sem), ne=nextExam(), done=doneToday();
   const h=new Date().getHours(); const greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
   const last=S.recent.find(id=>CH(id).sem===pr.sem); const cont=last?CH(last):null;
-  return `<div class="fade"><div class="pad" style="padding-top:16px">
+  return `${minibar('Home')}<div class="fade"><div class="pad" style="padding-top:16px">
    <div class="row"><div class="brandmark">${ic('cap','s')}</div><div class="grow"><div class="serif b7" style="font-size:19px;line-height:1;color:var(--navy)">DGVC Learn</div><div class="tiny" style="letter-spacing:.12em;color:var(--gold);font-weight:700;margin-top:3px">D.G. VAISHNAV COLLEGE</div></div>
      <button data-a="tab" data-v="me" style="width:40px;height:40px;border-radius:13px;background:var(--navy);color:var(--gold-2);font-weight:800" aria-label="Me">${initials()}</button></div>
-   <h2 class="serif" style="font-size:26px;font-weight:600;color:var(--navy);margin:20px 0 0;line-height:1.15">${greet}, ${esc(S.user.name.split(' ')[0])}</h2>
+   <h2 class="serif bigtitle" style="font-size:26px;font-weight:600;color:var(--navy);margin:20px 0 0;line-height:1.15">${greet}, ${esc(S.user.name.split(' ')[0])}</h2>
    ${ne?`<button class="hero mt16" style="width:100%;text-align:left;display:block;color:#fff" data-a="go" data-v="subject" data-x="${ne.sid}">
       <div class="lbl">Next exam</div>
       <div class="row mt8" style="align-items:flex-end;gap:14px"><div style="font-family:var(--serif);font-size:54px;line-height:.9;color:var(--gold-2);font-weight:600">${daysUntil(ne.date)}</div><div class="grow" style="padding-bottom:4px"><div class="b7" style="font-size:12px;letter-spacing:.06em;color:#b9c1d6">DAYS TO GO</div><div class="b7" style="font-size:16.5px;line-height:1.25">${esc(SUBJ(ne.sid).name)}</div></div></div>
@@ -4194,9 +4229,9 @@ V.today = () => {
 /* ---------- 3. Subjects ---------- */
 V.subjects = p => {
   const sem=p.sem||S.profile.sem||1;
-  return `<div class="fade"><div class="pad" style="padding-top:16px">
+  return `${minibar('Subjects')}<div class="fade"><div class="pad" style="padding-top:16px">
    <div class="row"><div class="brandmark">${ic('cap','s')}</div><div class="grow"><div class="serif b7" style="font-size:19px;line-height:1;color:var(--navy)">DGVC Learn</div><div class="tiny" style="letter-spacing:.12em;color:var(--gold);font-weight:700;margin-top:3px">D.G. VAISHNAV COLLEGE</div></div><button data-a="profile" style="width:40px;height:40px;border-radius:13px;background:var(--navy);color:var(--gold-2);font-weight:800" aria-label="Profile">${initials()}</button></div>
-   <h2 class="serif" style="font-size:26px;font-weight:600;color:var(--navy);margin:20px 0 2px">Subjects</h2>
+   <h2 class="serif bigtitle" style="font-size:26px;font-weight:600;color:var(--navy);margin:20px 0 2px">Subjects</h2>
    <div class="small muted">${esc(S.profile.degree||'B.Sc.')} ${esc(S.profile.dept||'Data Science')} · ${YEARS[S.profile.year||1]}</div>
    ${contCard()}
    <div class="seg mt16">${[1,2].map(n=>`<button class="${sem===n?'on':''}" data-a="semView" data-x="${n}">${SEMNAME(n)}</button>`).join('')}</div>
@@ -4206,13 +4241,14 @@ V.subjects = p => {
 
 /* ---------- Subject → chapters ---------- */
 V.subject = p => {
-  const s=SUBJ(p.x), cs=chaptersOf(s.id);
-  return `${topbar(s.name)}<div class="pad fade">
+  const s=SUBJ(p.x), cs=chaptersOf(s.id), pr=subjProg(s.id), t=pr.done+pr.ip;
+  return `${topbar(s.name).replace('class="top ','class="top ct ')}<div class="pad fade">
+   <div class="sjhero" style="--ac:${subjAccent(s.id)}"><span class="ic">${ic(s.icon,'l')}</span><h2 class="bigtitle">${esc(s.name)}</h2>
+     <div class="meta">${cs.length} chapters · ${t?`${t} opened`:'not started yet'}${pr.done?` · ${pr.done} completed`:''}</div><div class="pb"><i style="width:${pct(t,cs.length)}%"></i></div></div>
    <div class="sec"><h3>Chapters</h3></div>
-   <div class="card toc">${cs.map(c=>`<button class="toc-row" data-a="openCh" data-x="${c.id}"><span class="n">${chNum(c)}.</span><span class="t">${esc(c.title)}</span></button>`).join('')}</div>
+   <div class="card toc">${cs.map(c=>`<button class="toc-row" data-a="openCh" data-x="${c.id}"><span class="n">${chNum(c)}.</span><span class="t">${esc(c.title)}</span>${stDot(c.id)}</button>`).join('')}</div>
    <div style="height:20px"></div></div>`;
 };
-
 V.chapter = p => {
   const m=CH(p.x), s=SUBJ(m.sid), st=status(m.id), files=noteFiles(m.id);
   const opened=k=>!!((S.opened||{})[m.id+':'+k]); const nOpen=files.filter(f=>opened(f.k)).length; const vid=(S.videos||{})[m.id];
@@ -4584,7 +4620,8 @@ async function askAssistant(q){
       m.save={title:q.slice(0,60), sid:c.sid};
     } else {
       await new Promise(r=>setTimeout(r,450));
-      const a=localAnswer(q); m.text=a.text; m.src=a.src; if(a.quiz) m.quiz=a.quiz; m.save=a.save||{title:q.slice(0,60), sid:c.sid};
+      const a=localAnswer(q); m.src=a.src; if(a.quiz) m.quiz=a.quiz; m.save=a.save||{title:q.slice(0,60), sid:c.sid};
+      await typeOut(m, a.text);
     }
   }catch(e){
     if(e && e.code==='rate_limited'){ m.text='The live AI is busy right now. Please wait a moment and ask again.'; m.src='Live AI'; }
@@ -4625,7 +4662,9 @@ function startNav(){ NAV = (S.user && S.onboarded) ? [{v:'today'}] : [{v:'welcom
 function leaving(){ if(LP && LP.playing) lpStop(); }
 function go(v, params={}){ leaving(); const c=cur(); if(c) c.y=window.scrollY; NAV.push({v, ...params}); NAVDIR='nf'; render(); window.scrollTo(0,0); }
 function replace(v, params={}){ leaving(); NAV[NAV.length-1]={v, ...params}; render(); window.scrollTo(0,0); }
-function back(){ leaving(); NAVDIR='nb'; if(NAV.length>1){ NAV.pop(); render(); window.scrollTo(0, cur().y||0); } else { NAV=[{v:'today'}]; render(); } }
+function back(){ leaving(); NAVDIR='nb';
+  if(NAV.length>1 && cur().v==='subject' && NAV[NAV.length-2].v==='subjects' && document.startViewTransition && !RM()){ const sid=cur().x; VT=true; const t=document.startViewTransition(()=>{ NAV.pop(); NAVDIR=''; render(); window.scrollTo(0, cur().y||0); const c=document.querySelector(`.sj2[data-x="${sid}"]`); if(c) c.style.viewTransitionName='sj-hero'; }); t.finished.finally(()=>{ VT=false; document.querySelectorAll('.sj2').forEach(x=>x.style.viewTransitionName=''); }); return; }
+  if(NAV.length>1){ NAV.pop(); render(); window.scrollTo(0, cur().y||0); } else { NAV=[{v:'today'}]; render(); } }
 function tab(v){ leaving(); if(v==='assistant'){ go('assistant'); return; } NAVDIR='nt'; NAV=[{v}]; render(); window.scrollTo(0,0); }
 
 const TABS=[['today','home','Home'],['subjects','book','Subjects'],['library','bookmark','Library'],['assistant','spark','Ask AI'],['me','user','Profile']];
@@ -4636,9 +4675,10 @@ const NO_CHROME=new Set(['welcome','signup','quiz','assistant','pdf']);
 function render(){
   const c=cur(); const app=$('#app'); let html='';
   try{ html=(V[c.v]||V.subjects)(c); }catch(e){ console.error(e); html=`${topbar('Something went wrong')}<div class="pad">${empty('info','This screen could not be displayed.',`<button class="btn sm" data-a="tab" data-v="subjects">Go to Subjects</button>`)}</div>`; }
-  const showNav=NAV_VIEWS.has(c.v) && S.user && S.onboarded; const anim=(NAVDIR && !NO_ANIM.has(c.v))?NAVDIR:''; NAVDIR='';
+  const showNav=NAV_VIEWS.has(c.v) && S.user && S.onboarded; const anim=(NAVDIR && !NO_ANIM.has(c.v) && !VT)?NAVDIR:''; NAVDIR='';
   app.innerHTML=`<div class="scr ${anim}">${html}</div>`+(showNav?bnav():''); app.style.paddingBottom = showNav?'84px':'0';
   tick(); if(c.v==='assistant') scrollChat();
+  fxAfterRender(c);
   if(c.v==='pdf') pdfWire(c); else if(PDFV.onScroll){ window.removeEventListener('scroll',PDFV.onScroll); PDFV.onScroll=null; PDFV.key=null; }
 }
 
@@ -4742,6 +4782,10 @@ const A = {
   back, closeSheet,
   go:(el)=>go(el.dataset.v,{x:el.dataset.x}),
   tab:(el)=>tab(el.dataset.v),
+  demoLogin:()=>{ const roll='DEMO'; const prof={degree:'B.Sc.',dept:'Data Science',year:1,sem:1};
+    const fresh=!S.accounts[roll]; if(fresh) S.accounts[roll]={name:'Priya Raman', pw:hashPw('demo'), profile:prof};
+    S.user={name:S.accounts[roll].name, roll}; S.profile=Object.assign({},prof,S.accounts[roll].profile||{}); S.onboarded=true;
+    if(fresh) seedDemo(); save(); NAVDIR='nt'; NAV=[{v:'today'}]; render(); window.scrollTo(0,0); buzz(12); toast('Welcome to the DGVC Learn demo'); },
   semView:(el)=>{ cur().sem=+el.dataset.x; render(); },
   openCh:(el)=>{ const x=el.dataset.x; touchChapter(x); S.aiCtx=x; save(); if(el.dataset.r) replace('chapter',{x}); else go('chapter',{x}); },
   toggleUnit:(el)=>{ const c=cur(); c.open=c.open||{}; c.open[el.dataset.x]=!c.open[el.dataset.x]; render(); },
@@ -4815,14 +4859,15 @@ document.addEventListener('click', e=>{
   LASTEV=e; const el=e.target.closest('[data-a]'); if(!el) return;
   if(el.tagName==='SELECT') return;
   if(el.classList.contains('scrim') && e.target.closest('[data-stop]')) return;
-  const fn=A[el.dataset.a]; if(fn){ e.preventDefault(); fn(el); }
+  const fn=A[el.dataset.a]; if(fn){ e.preventDefault();
+    if(el.classList.contains('sj2') && document.startViewTransition && !RM()){ el.style.viewTransitionName='sj-hero'; VT=true; const t=document.startViewTransition(()=>{ fn(el); }); t.finished.finally(()=>{ VT=false; }); return; }
+    fn(el); }
 });
 document.addEventListener('submit', e=>{ const f=e.target.closest('form[data-f]'); if(!f) return; e.preventDefault(); const fn=F[f.dataset.f]; if(fn) fn(new FormData(f), f); });
 document.addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.shiftKey && e.target.matches('.composer textarea')){ e.preventDefault(); e.target.form.requestSubmit(); } if(e.key==='Escape') closeSheet(); });
 document.addEventListener('input', e=>{ const el=e.target; if(el.dataset.i==='stuffQ'){ cur().q=el.value; const q=el.value.toLowerCase(); $('#stuff').innerHTML=stuffList(S.saved.map(s=>({s,m:savedMeta(s)})).filter(({m})=>!q||(m.title+' '+m.sub).toLowerCase().includes(q))); } });
 
-/* ---- boot ---- */
-startNav(); render(); initCaps();
+/* ---- boot: runs at the end of the script, once every helper is defined ---- */
 
 /* ===== In-app PDF: lay out chapter content on A4 canvases, then write a standard PDF (one JPEG image per page).
    No external libraries, so it works inside Claude and on the public website alike. ===== */
@@ -4965,6 +5010,69 @@ async function chapterPdf(id, kind){
   return _pdfs[key]={imgs, blob, file, pages:imgs.length, title:meta.title};
 }
 
+/* ---- UX & effects helpers ---- */
+let VT=false, LASTPILL=null;
+const RM=()=>window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function buzz(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+const minibar=t=>`<div class="minibar"><div>${esc(t)}</div></div>`;
+function seedDemo(){
+  const subs=subjectsOf(1).slice(0,3);
+  subs.forEach((sb,si)=>{ const cs=chaptersOf(sb.id); const n=[4,2,1][si]; cs.slice(0,n).forEach(c=>S.progress[c.id]='done'); if(cs[n]) S.progress[cs[n].id]='ip'; });
+  const py=subjectsOf(1).find(x=>/python/i.test(x.name))||subs[0]; const ch=chaptersOf(py.id).find(c=>status(c.id)==='ip')||chaptersOf(py.id)[0];
+  S.recent=[ch.id, ...S.recent.filter(x=>x!==ch.id)].slice(0,12);
+  S.opened=S.opened||{}; S.opened[ch.id+':notes']=Date.now()-3600e3; S.opened[ch.id+':qb']=Date.now()-86400e3*2;
+}
+async function typeOut(m, full){
+  if(RM()){ m.text=full; return; }
+  const parts=String(full).split(/(\s+)/); const step=Math.max(2, Math.ceil(parts.length/110)); let i=0;
+  m.pending=true;
+  await new Promise(res=>{ const t=setInterval(()=>{ i+=step; m.text=parts.slice(0,i).join('');
+    const el=document.querySelectorAll('.msg.a .doc'); if(el.length && cur().v==='assistant'){ el[el.length-1].innerHTML=md(m.text)+'<span class="caret"></span>'; window.scrollTo({top:document.body.scrollHeight}); }
+    if(i>=parts.length){ clearInterval(t); res(); } }, 26); });
+  m.text=full;
+}
+function confetti(){
+  if(RM()) return; const cv=document.createElement('canvas'); const W=innerWidth, H=innerHeight, d=Math.min(2,devicePixelRatio||1);
+  cv.width=W*d; cv.height=H*d; cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:100'; document.body.appendChild(cv);
+  const x=cv.getContext('2d'); x.scale(d,d); const cols=['#c9a865','#e8c27a','#13213f','#2f5fd0','#1f8f4e','#d6456b','#0f8b8d'];
+  const P=Array.from({length:150},(_,i)=>({x:W/2+(Math.random()-.5)*60, y:H*.32, vx:(Math.random()-.5)*11, vy:-Math.random()*11-4, r:Math.random()*Math.PI, vr:(Math.random()-.5)*.35, w:5+Math.random()*6, h:8+Math.random()*8, c:cols[i%cols.length]}));
+  const t0=performance.now();
+  (function f(t){ const k=(t-t0)/1000; x.clearRect(0,0,W,H);
+    P.forEach(p=>{ p.vy+=.32; p.vx*=.992; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; x.save(); x.globalAlpha=Math.max(0,1-Math.max(0,k-1.6)/0.6); x.translate(p.x,p.y); x.rotate(p.r); x.fillStyle=p.c; x.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r*2))); x.restore(); });
+    if(k<2.2) requestAnimationFrame(f); else cv.remove(); })(t0);
+  buzz([10,40,10]);
+}
+function countUp(el){ const to=+el.dataset.count; if(isNaN(to)) return; if(RM()){ el.textContent=to+'%'; return; } const t0=performance.now(), D=900;
+  (function f(t){ const k=Math.min(1,(t-t0)/D), e=1-Math.pow(1-k,3); el.textContent=Math.round(to*e)+'%'; if(k<1) requestAnimationFrame(f); })(t0); }
+function placePill(){
+  const nav=document.querySelector('.bnav'); if(!nav) { LASTPILL=null; return; } const on=nav.querySelector('button.on .pill'); if(!on) return;
+  const nr=nav.getBoundingClientRect(), r=on.getBoundingClientRect(); const left=r.left-nr.left, top=r.top-nr.top;
+  const pill=document.createElement('span'); pill.className='bpill'; pill.style.cssText=`left:${left}px;top:${top}px;width:${r.width}px;height:${r.height}px`; nav.appendChild(pill);
+  if(LASTPILL!=null && Math.abs(LASTPILL-left)>2 && !RM()) pill.animate([{transform:`translateX(${LASTPILL-left}px) scaleX(1.25)`},{transform:'translateX(0) scaleX(1)'}],{duration:380,easing:'cubic-bezier(.2,.9,.25,1.15)'});
+  LASTPILL=left;
+}
+function onScrollFx(){
+  const y=window.scrollY;
+  document.querySelectorAll('.minibar').forEach(mb=>{ const bt=document.querySelector('.bigtitle'); const show=bt?bt.getBoundingClientRect().bottom<54:y>60; mb.classList.toggle('on',show); });
+  document.querySelectorAll('.top.ct').forEach(tb=>{ const bt=document.querySelector('.bigtitle'); tb.classList.toggle('on', bt?bt.getBoundingClientRect().bottom<tb.getBoundingClientRect().bottom:y>60); });
+  const bt=document.querySelector('.bigtitle'); if(bt && !RM()){ const k=Math.max(0,Math.min(1,y/90)); bt.style.transform=`scale(${1-k*.1})`; bt.style.opacity=String(1-k*.5); }
+}
+window.addEventListener('scroll', onScrollFx, {passive:true});
+function fxAfterRender(c){
+  placePill(); onScrollFx();
+  document.querySelectorAll('[data-count]').forEach(countUp);
+  if(c.v==='result'){ const r=S.quizzes.find(q=>q.id===c.x); if(r && r.pct>=60 && !r.cel){ r.cel=1; save(); setTimeout(confetti,280); } }
+}
+/* edge swipe to go back */
+(function(){
+  let sx=0, sy=0, on=false, moved=0; const shade=document.createElement('div'); shade.className='swipeshade';
+  document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(shade)); if(document.body) document.body.appendChild(shade);
+  addEventListener('touchstart',e=>{ const t=e.touches[0]; on = e.touches.length===1 && t.clientX<26 && NAV.length>1 && !['quiz'].includes(cur().v) && !document.querySelector('.scrim'); if(on){ sx=t.clientX; sy=t.clientY; moved=0; } },{passive:true});
+  addEventListener('touchmove',e=>{ if(!on) return; const t=e.touches[0], dx=t.clientX-sx, dy=t.clientY-sy; if(Math.abs(dy)>60 && Math.abs(dy)>dx){ on=false; shade.style.opacity=0; const s=document.querySelector('.scr'); if(s) s.style.transform=''; return; }
+    moved=Math.max(0,dx); shade.style.opacity=Math.min(1,moved/80); const s=document.querySelector('.scr'); if(s){ s.style.transition='none'; s.style.transform=`translateX(${Math.min(moved*.6,120)}px)`; } },{passive:true});
+  addEventListener('touchend',()=>{ if(!on) return; on=false; shade.style.opacity=0; const s=document.querySelector('.scr');
+    if(moved>80){ if(s) s.style.transform=''; buzz(8); back(); } else if(s){ s.style.transition='transform .2s'; s.style.transform=''; } },{passive:true});
+})();
 /* ---- UI refresh helpers ---- */
 const ACCENTS=['#2f5fd0','#0f8b8d','#7a4fd6','#c27c0e','#d6456b','#1f8f4e','#3d6fb6','#b5541c'];
 function subjAccent(sid){ const all=[...new Set(allChapters().map(c=>c.sid))]; const i=Math.max(0,all.indexOf(sid)); return ACCENTS[i%ACCENTS.length]; }
@@ -4981,8 +5089,8 @@ V.library = () => {
   const o=S.opened||{}; const ks=Object.keys(o).filter(k=>{ try{ return !!CH(k.split(':')[0]); }catch(e){ return false; } }).sort((a,b)=>o[b]-o[a]).slice(0,20);
   const rec=(S.recent||[]).slice(0,8);
   const files=ks.map((k,i)=>{ const [x,kind]=k.split(':'); const m=CH(x); const f=kind==='qb'?{k:'qb',name:'Question bank',desc:`${SUBJ(m.sid).short} · Ch ${chNum(m)} · ${m.title}`}:{...(noteFiles(x).find(f=>f.k===kind)||{k:kind,name:docName(x,kind)}), desc:`${SUBJ(m.sid).short} · Ch ${chNum(m)} · ${m.title}`}; return fileRow(m,f,i); }).join('');
-  return `<div class="fade" style="padding-bottom:20px">
-   <div class="pad" style="padding-bottom:0;padding-top:16px"><h2 class="serif" style="font-size:26px;font-weight:600;color:var(--navy);margin:6px 0 2px">Your library</h2><div class="small muted">Everything you have opened, in one place</div></div>
+  return `${minibar('Library')}<div class="fade" style="padding-bottom:20px">
+   <div class="pad" style="padding-bottom:0;padding-top:16px"><h2 class="serif bigtitle" style="font-size:26px;font-weight:600;color:var(--navy);margin:6px 0 2px">Your library</h2><div class="small muted">Everything you have opened, in one place</div></div>
    ${ks.length?`<div class="drvlbl">Recently opened</div>${files}`:`<div class="pad">${empty('book','<b>Nothing here yet</b><br>Open any chapter’s notes or question bank and it will appear here.',`<button class="btn sm" data-a="tab" data-v="subjects">Browse subjects</button>`)}</div>`}
    ${rec.length?`<div class="drvlbl">Recent chapters</div><div class="pad" style="padding-top:0"><div class="card toc">${rec.map(id=>{ const c=CH(id); return `<button class="toc-row" data-a="openCh" data-x="${c.id}"><span class="n">${SUBJ(c.sid).short}</span><span class="t">${esc(c.title)}</span></button>`; }).join('')}</div></div>`:''}
   </div>`;
@@ -5063,6 +5171,9 @@ function pdfWire(c){
   if(PDFV.onScroll) window.removeEventListener('scroll',PDFV.onScroll);
   PDFV.onScroll=onScroll; window.addEventListener('scroll',onScroll,{passive:true}); onScroll(null);
 }
+
+/* ---- boot ---- */
+startNav(); render(); initCaps();
 </script>
 </body>
 </html>
