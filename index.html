@@ -4388,7 +4388,7 @@ V.result = p => {
    ${r.revise.length&&!(isCh&&passed)?`<div class="sec"><h3>Topics to revise</h3></div><div class="card list">${r.revise.map(t=>`<button class="li" data-a="openCh" data-x="${CH(t.key)?t.key:chaptersOf(scoreSid(t.key),+t.key.split('-')[1])[0].id}">${ic('target')}<div class="grow"><div class="b6 small">${esc(t.title)}</div><div class="tiny muted">${t.wrong} incorrect</div></div>${ic('right','chev')}</button>`).join('')}</div>`:''}
    <div class="sec"><h3>Answers</h3></div>
    <div class="card list">${r.items.map((it,i)=>`<div class="li" style="display:block"><div class="row" style="align-items:flex-start"><span class="tag ${it.ok?'ok':'bad'}">${i+1}</span><div class="grow small b6">${esc(it.q)}</div></div><div class="small mt8" style="padding-left:34px">${it.ok?'':`<span style="color:var(--bad)">Your answer: ${esc(it.your)}</span><br>`}<span style="color:var(--ok)">Correct: ${esc(it.right)}</span><div class="muted tiny mt8">${esc(it.e)}</div></div></div>`).join('')}</div>
-   <div class="row mt16" style="gap:8px"><button class="btn soft grow" data-a="quiz" data-st="${r.scopeType}" data-x="${r.scopeId}" data-n="${r.total}">${ic('refresh','s')} Retry</button><button class="btn grow" data-a="tab" data-v="today">Back to Today</button></div><div style="height:16px"></div></div>`;
+   <div class="row mt16" style="gap:8px"><button class="btn soft grow" data-a="quiz" data-st="${r.scopeType}" data-x="${r.scopeId}" data-n="${r.total}">${ic('refresh','s')} Retry</button><button class="btn grow" data-a="tab" data-v="today">Back to Home</button></div><div style="height:16px"></div></div>`;
 };
 
 /* ===== AI Study Assistant: live Claude (when the page is granted it) + offline prototype engine ===== */
