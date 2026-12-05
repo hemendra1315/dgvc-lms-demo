@@ -8675,7 +8675,7 @@ const A = {
   resetData:()=>confirmSheet('Reset your progress?','This clears chapter progress, quiz history, My stuff and chat on this device. Exam dates stay.','Reset', ()=>{ Object.assign(S,{progress:{},scores:{},quizzes:[],saved:[],recent:[],videos:{},aiNotes:[],chat:[],myDoubts:[],myAnswers:{},likes:{},log:[]}); save(); tab('today'); toast('Progress reset'); }, true),
   authGo:(el)=>replace(el.dataset.v,{}),
   profile:()=>sheet(`<div class="row"><div style="width:52px;height:52px;border-radius:16px;background:var(--navy);color:var(--gold-2);display:grid;place-items:center;font-weight:800;font-size:18px">${initials()}</div><div class="grow"><div class="b7" style="font-size:17px">${esc(S.user.name)}</div><div class="small muted">${S.user.roll?'Roll no. '+esc(S.user.roll):''}</div></div><button class="ib" data-a="closeSheet">${ic('x')}</button></div><div class="card cp mt16 row"><div class="grow"><div class="tiny b7 muted">COURSE</div><div class="b6">${esc(S.profile.degree)} ${esc(S.profile.dept)}</div><div class="small muted">${YEARS[S.profile.year]} · ${SEMNAME(S.profile.sem)}</div></div><button class="btn sm soft" data-a="editProfile">${ic('edit','s')} Change</button></div><button class="btn soft full mt12" style="color:var(--bad)" data-a="logout">${ic('logout','s')} Log out</button>`),
-  logout:()=>confirmSheet('Log out?','Your progress stays saved in this browser.','Log out', ()=>{ S.user=null; S.onboarded=false; S.role='student'; TD.rep=null; TD.pin=null; TD.posts=null; save(); NAV=[{v:'welcome'}]; render(); }),
+  logout:()=>confirmSheet('Log out?','Your progress stays saved in this browser.','Log out', ()=>{ S.user=null; S.onboarded=false; S.role='student'; TD.rep=null; TD.pin=null; TD.posts=null; S.tlive=null; save(); NAV=[{v:'welcome'}]; render(); }),
   settings:()=>sheet(`<div class="row"><div class="grow b7" style="font-size:17px">Settings</div><button class="ib" data-a="closeSheet">${ic('x')}</button></div><div class="col mt12">
      <div><div class="small b6 mb8">Reading text size</div><div class="seg">${[[.9,'Small'],[1,'Medium'],[1.15,'Large']].map(([v,l])=>`<button class="${S.prefs.fs===v?'on':''}" data-a="pref" data-k="fs" data-x="${v}">${l}</button>`).join('')}</div></div>
      <div><div class="small b6 mb8">Subject quiz length</div><div class="seg">${[5,10,20].map(v=>`<button class="${S.prefs.qlen===v?'on':''}" data-a="pref" data-k="qlen" data-x="${v}">${v} questions</button>`).join('')}</div></div>
@@ -8722,9 +8722,9 @@ const F = {
       TD.busy=true; render(); try{ await tPost('ann', title, body); TD.busy=false; render(); buzz(12); toast('Sent to your class'); }catch(e){ TD.busy=false; render(); toast(/fetch|network/i.test(e.message)?'Could not reach the server':e.message); } return; }
     const a={id:uid(), title:String(fd.get('title')).trim(), body:String(fd.get('body')).trim(), by:S.user.name, role:ROLE(), aud:String(fd.get('aud')||'class'), at:Date.now()}; if(!a.title||!a.body) return; S.ann=(S.ann||[]).concat([a]); save(); render(); buzz(12); toast(a.aud==='all'?'Sent to the whole college':'Sent to your class'); },
   tCreate:async(fd)=>{ if(TD.busy) return; TD.busy=true; TD.err=''; render();
-    try{ const code=await rpc('create_class',{p_name:String(fd.get('name')).trim(), p_teacher:String(fd.get('teacher')).trim(), p_pin:String(fd.get('pin'))}); TD.busy=false; S.tcode=code; save(); replace('teacher',{created:code}); window.scrollTo(0,0); buzz(12); }
-    catch(e){ TD.busy=false; TD.err=/PIN/.test(e.message)?'PIN must be 4 to 8 digits.':'Could not create the class. Check your internet and try again.'; render(); } },
-  tOpen:async(fd)=>{ if(TD.busy) return; const fromMode=ROLE()==='teacher'&&S.user; TD.busy=true; TD.err=''; render(); const code=String(fd.get('code')).trim().toUpperCase(), pin=String(fd.get('pin'));
+    try{ const code=await rpc('create_class',{p_name:String(fd.get('name')).trim(), p_teacher:String(fd.get('teacher')).trim(), p_pin:DEMO_PIN}); const r=await rpc('class_report',{p_code:code, p_pin:DEMO_PIN}); TD.busy=false; if(r&&r.ok){ enterTeacher(r, DEMO_PIN); buzz(12); sheet(`<div class="b7" style="font-size:17px">Your class is ready</div><div class="small muted mt8">Give this code to your students. They enter it when they sign up, or in Profile → Join your class.</div><div class="serif" style="font-size:40px;letter-spacing:.14em;color:var(--navy);text-align:center;margin:16px 0">${esc(code)}</div><button class="btn gold full" data-a="copyCode" data-x="${esc(code)}">Copy code</button>`); } else { S.tcode=code; save(); replace('teacher',{created:code}); } }
+    catch(e){ TD.busy=false; TD.err='Could not create the class. Check your internet and try again.'; render(); } },
+  tOpen:async(fd)=>{ if(TD.busy) return; const fromMode=ROLE()==='teacher'&&S.user; TD.busy=true; TD.err=''; render(); const code=String(fd.get('code')).trim().toUpperCase(), pin=DEMO_PIN;
     try{ const r=await rpc('class_report',{p_code:code, p_pin:pin}); TD.busy=false; if(r&&r.ok){ enterTeacher(r, pin); toast(fromMode?'Connected to your class':'Welcome, '+r.class.teacher); } else { TD.err=(r&&r.error)||'Could not open the dashboard'; render(); } }
     catch(e){ TD.busy=false; TD.err='Could not reach the server. Check your internet and try again.'; render(); } },
   profileSave:(fd)=>{ S.user.name=fd.get('name').trim()||S.user.name; S.profile=courseProf(fd); if(S.user.roll&&S.accounts[S.user.roll]){ S.accounts[S.user.roll].name=S.user.name; S.accounts[S.user.roll].profile=S.profile; } if(cur().v==='subjects') delete cur().sem; save(); closeSheet(); render(); toast('Profile updated'); },
@@ -8901,7 +8901,7 @@ const DEMO_ROLES=[
   {k:'admin', t:'Admin · Principal’s office', s:'College-wide usage, departments and reports', icon:'grid', bg:'#ede7fb', fg:'#5b3fb5'}];
 const STAFF={teacher:{name:'Dr. R. Kumar', roll:'DEMOTEACH', title:'Assistant Professor, Department of Physics'}, admin:{name:'Dr. S. Lakshmi', roll:'DEMOADMIN', title:'Principal’s office · Administrator'}};
 function demoStaff(k){
-  const p=STAFF[k]; if(k!=='teacher'){ TD.rep=null; TD.pin=null; TD.posts=null; } S.role=k; S.user={name:p.name, roll:p.roll}; S.profile={degree:'M.Sc.',dept:'Physics',year:1,sem:1}; S.onboarded=true;
+  const p=STAFF[k]; if(k!=='teacher'){ TD.rep=null; TD.pin=null; TD.posts=null; S.tlive=null; } S.role=k; S.user={name:p.name, roll:p.roll}; S.profile={degree:'M.Sc.',dept:'Physics',year:1,sem:1}; S.onboarded=true;
   S.ann=S.ann||[]; if(!S.ann.some(a=>a.seed)) S.ann.push({id:uid(), seed:true, title:'Semester II classes begin on 5 January', body:'Timetables will be shared by each department. DGVC Learn will carry notes for every new paper from the first week.', by:STAFF.admin.name, role:'admin', aud:'all', at:Date.now()-2*864e5});
   save(); NAVDIR='nt'; NAV=[{v:roleHome()}]; render(); window.scrollTo(0,0); buzz(12); toast(k==='teacher'?'Teacher mode (demo)':'Admin mode (demo)');
 }
@@ -8972,9 +8972,9 @@ V.t_class = () => LIVE()
  : `${minibar('Class')}<div class="fade">${staffHead('M.Sc. Physics I Year','Class progress at a glance')}<div class="pad">${tdashHtml(sampleReport())}
    ${connectCard()}<div style="height:12px"></div></div></div>`;
 const connectCard = () => `<div class="card cp mt16" style="border:1.5px solid var(--gold)"><div class="b7" style="color:var(--navy)">${ic('user','s')} Use your real class</div>
-   <div class="small muted mt4">Enter your class code and PIN. Then your class dashboard shows real students, and notes and announcements you share reach every student’s phone.</div>
+   <div class="small muted mt4">Enter your class code. Then your class dashboard shows real students, and notes and announcements you share reach every student’s phone.</div>
    <form data-f="tOpen" class="mt12">${TD.err?`<div class="note mb8" style="background:var(--bad-soft);color:var(--bad)">${ic('info','s')}<div>${esc(TD.err)}</div></div>`:''}
-    <div class="row" style="gap:8px"><input class="inp" name="code" required maxlength="8" autocapitalize="characters" placeholder="Code" value="${esc(S.tcode||'')}" style="text-transform:uppercase;letter-spacing:.12em"><input class="inp" name="pin" required inputmode="numeric" pattern="[0-9]{4,8}" type="password" placeholder="PIN"></div>
+    <div class="row" style="gap:8px"><input class="inp" name="code" required maxlength="8" autocapitalize="characters" placeholder="Code" value="${esc(S.tcode||'')}" style="text-transform:uppercase;letter-spacing:.12em"></div>
     <button class="btn gold full mt8" ${TD.busy?'disabled':''}>${TD.busy?'Connecting…':'Connect'}</button></form>
    <button class="btn soft full mt8" data-a="go" data-v="teacher">No class yet? Create one</button></div>`;
 V.t_content = () => { const ups=(LIVE()?(TD.posts||[]).filter(p=>p.kind==='note').map(p=>({id:p.id,ch:p.chapter,title:p.title,at:+new Date(p.at),live:true})):(S.uploads||[])).slice().sort((a,b)=>b.at-a.at); const subs=DG.subjects.filter(s=>subjProgId(s)==='phy');
@@ -9094,14 +9094,15 @@ function classCard(){
 const plu=(n,w,pl)=>`${n} ${+n===1?w:(pl||w+'s')}`;
 const agoTxt = t => { const m=Math.round((Date.now()-new Date(t))/60000); if(m<2) return 'just now'; if(m<60) return m+' min ago'; const h=Math.round(m/60); if(h<24) return h+' h ago'; const d=Math.round(h/24); return d===1?'yesterday':d+' days ago'; };
 let TD={rep:null, pin:null, busy:false, err:'', posts:null};
-/* Live class: once a teacher opens a real class with its code + PIN, Teacher mode reads and writes Supabase.
-   The PIN stays in memory only (never saved), so it is asked again after a reload. */
+const DEMO_PIN='0000'; // demo: no PIN for teachers; the class code is enough
+/* Live class: once a teacher opens a real class with its code, Teacher mode reads and writes Supabase.
+   Demo: no PIN for teachers (a fixed DEMO_PIN is sent), and the connection is remembered across reloads. */
 const LIVE = () => !!(TD.rep && TD.pin);
 async function tLoadPosts(){ if(!LIVE()) return; try{ const r=await rpc('class_feed',{p_code:TD.rep.class.code}); if(r&&r.ok){ TD.posts=r.posts||[]; render(); } }catch(e){} }
 async function tPost(kind, title, body, chapter){
   const r=await rpc('class_post',{p_code:TD.rep.class.code, p_pin:TD.pin, p_kind:kind, p_title:title, p_body:body, p_chapter:chapter||null});
   if(!r||!r.ok) throw new Error((r&&r.error)||'Could not post'); await tLoadPosts(); return r; }
-function enterTeacher(rep, pin){ TD.rep=rep; TD.pin=pin; TD.err=''; S.tcode=rep.class.code; S.role='teacher';
+function enterTeacher(rep, pin){ TD.rep=rep; TD.pin=pin; TD.err=''; S.tcode=rep.class.code; S.tlive=rep.class.code; S.role='teacher';
   if(!S.user || S.user.roll==='DEMOTEACH' || String(S.user.roll||'').startsWith('T-')) { S.user={name:rep.class.teacher, roll:'T-'+rep.class.code}; S.profile=S.profile||{degree:'M.Sc.',dept:'Physics',year:1,sem:1}; }
   S.onboarded=true; save(); NAVDIR='nt'; NAV=[{v:'t_home'}]; render(); window.scrollTo(0,0); tLoadPosts(); }
 /* Students: pull their class's notes and announcements */
@@ -9122,13 +9123,11 @@ V.teacher = p => `${topbar('Teachers')}<div class="pad fade" style="padding-bott
   <div class="sec"><h3>Open your dashboard</h3></div>
   <form data-f="tOpen" class="card cp">${TD.err?`<div class="note mb8" style="background:var(--bad-soft);color:var(--bad)">${ic('info','s')}<div>${esc(TD.err)}</div></div>`:''}
     <div class="field"><label>Class code</label><input class="inp" name="code" required maxlength="8" autocapitalize="characters" value="${esc(p.created||S.tcode||'')}" style="text-transform:uppercase;letter-spacing:.12em"></div>
-    <div class="field"><label>PIN</label><input class="inp" name="pin" required inputmode="numeric" pattern="[0-9]{4,8}" type="password" placeholder="4–8 digits"></div>
     <button class="btn gold full" ${TD.busy?'disabled':''}>${TD.busy?'Opening…':'Open dashboard'}</button></form>
   <div class="sec"><h3>New here? Create a class</h3></div>
   <form data-f="tCreate" class="card cp">
     <div class="field"><label>Class name</label><input class="inp" name="name" required minlength="2" maxlength="80" placeholder="e.g. M.Sc. Physics I Year"></div>
     <div class="field"><label>Your name</label><input class="inp" name="teacher" required minlength="2" maxlength="60" placeholder="e.g. Dr. R. Kumar"></div>
-    <div class="field"><label>Choose a PIN</label><input class="inp" name="pin" required inputmode="numeric" pattern="[0-9]{4,8}" type="password" placeholder="4–8 digits, to open your dashboard"></div>
     <button class="btn full" ${TD.busy?'disabled':''}>Create class</button></form>
   <div class="tiny muted mt12" style="text-align:center">Students’ notes and progress stay on their phones; only chapter and file opens, quiz scores and AI-question counts are shared with the class dashboard.</div>
 </div>`;
@@ -9323,6 +9322,7 @@ function pdfWire(c){
 
 /* ---- boot ---- */
 startNav(); render(); initCaps(); syncFeed(true);
+if(S.user && S.role==='teacher' && S.tlive){ rpc('class_report',{p_code:S.tlive, p_pin:DEMO_PIN}).then(r=>{ if(r&&r.ok){ TD.rep=r; TD.pin=DEMO_PIN; render(); tLoadPosts(); } }).catch(()=>{}); }
 </script>
 </body>
 </html>
