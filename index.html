@@ -94,6 +94,7 @@ textarea.inp{height:auto;min-height:96px;padding:12px 14px;resize:vertical}
 .search input{border:0;outline:0;flex:1;background:transparent;height:100%}
 
 /* notice */
+.linkbtn{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
 .note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--gold-soft);color:#6f5524;font-size:12.5px;line-height:1.45}
 .note.navy{background:#e9edf5;color:var(--navy-3)}
 .note .ico{margin-top:1px}
@@ -8648,7 +8649,7 @@ const A = {
   adminReport:async()=>{ toast('Preparing report…'); try{ const P=await adminReport(); if(!AI.dl){ toast('Downloading is not available here'); return; } await AI.dl.save({filename:P.file, data:P.blob}); toast('Report saved'); }catch(e){ toast('Could not create the report'); } },
   leaveClass:()=>confirmSheet('Leave this class?','Your teacher will stop receiving your activity. Your own progress stays on this phone.','Leave', ()=>{ S.cls=null; S.outbox=[]; save(); render(); toast('You left the class'); }, true),
   copyCode:(el)=>{ const c=el.dataset.x; const msg=`Join our class on DGVC Learn:\n1. Open ${location.origin}\n2. Tap Sign up (or open Profile if you already have an account)\n3. Enter class code ${c}`; (navigator.clipboard?navigator.clipboard.writeText(msg):Promise.reject()).then(()=>toast('Invite message copied'),()=>toast('Class code: '+c)); },
-  tRefresh:async()=>{ if(!TD.rep||!TD.pin) return; try{ const r=await rpc('class_report',{p_code:TD.rep.class.code, p_pin:TD.pin}); if(r&&r.ok){ TD.rep=r; render(); toast('Updated'); } }catch(e){ toast('Could not refresh'); } },
+  tRefresh:async()=>{ if(!TD.rep||!TD.pin) return; try{ const r=await rpc('class_report',{p_code:TD.rep.class.code, p_pin:TD.pin}); if(r&&r.ok){ TD.rep=r; render(); tLoadPosts(); toast('Updated'); } }catch(e){ toast('Could not refresh'); } },
   demoLogin:()=>sheet(`<div class="b7" style="font-size:17px">Try the demo as…</div><div class="small muted mt4">Pick a role. You can switch any time from Profile.</div><div class="col mt12">${DEMO_ROLES.map(r=>`<button class="li card" style="padding:14px" data-a="demoGo" data-x="${r.k}"><span class="sicon" style="background:${r.bg};color:${r.fg}">${ic(r.icon)}</span><span class="grow"><span class="b7" style="display:block">${r.t}</span><span class="small muted">${r.s}</span></span>${ic('right','s')}</button>`).join('')}</div>`),
   demoGo:(el)=>{ closeSheet(); const k=el.dataset.x; if(k==='teacher'||k==='admin'){ demoStaff(k); return; } S.role='student'; const c=PROGS[k]; const roll=k==='phy'?'DEMOPHY':'DEMO'; const prof={degree:c.degree,dept:c.dept,year:1,sem:1};
     const fresh=!S.accounts[roll]; if(fresh) S.accounts[roll]={name:'Priya Raman', pw:hashPw('demo'), profile:prof};
@@ -8674,7 +8675,7 @@ const A = {
   resetData:()=>confirmSheet('Reset your progress?','This clears chapter progress, quiz history, My stuff and chat on this device. Exam dates stay.','Reset', ()=>{ Object.assign(S,{progress:{},scores:{},quizzes:[],saved:[],recent:[],videos:{},aiNotes:[],chat:[],myDoubts:[],myAnswers:{},likes:{},log:[]}); save(); tab('today'); toast('Progress reset'); }, true),
   authGo:(el)=>replace(el.dataset.v,{}),
   profile:()=>sheet(`<div class="row"><div style="width:52px;height:52px;border-radius:16px;background:var(--navy);color:var(--gold-2);display:grid;place-items:center;font-weight:800;font-size:18px">${initials()}</div><div class="grow"><div class="b7" style="font-size:17px">${esc(S.user.name)}</div><div class="small muted">${S.user.roll?'Roll no. '+esc(S.user.roll):''}</div></div><button class="ib" data-a="closeSheet">${ic('x')}</button></div><div class="card cp mt16 row"><div class="grow"><div class="tiny b7 muted">COURSE</div><div class="b6">${esc(S.profile.degree)} ${esc(S.profile.dept)}</div><div class="small muted">${YEARS[S.profile.year]} · ${SEMNAME(S.profile.sem)}</div></div><button class="btn sm soft" data-a="editProfile">${ic('edit','s')} Change</button></div><button class="btn soft full mt12" style="color:var(--bad)" data-a="logout">${ic('logout','s')} Log out</button>`),
-  logout:()=>confirmSheet('Log out?','Your progress stays saved in this browser.','Log out', ()=>{ S.user=null; S.onboarded=false; S.role='student'; save(); NAV=[{v:'welcome'}]; render(); }),
+  logout:()=>confirmSheet('Log out?','Your progress stays saved in this browser.','Log out', ()=>{ S.user=null; S.onboarded=false; S.role='student'; TD.rep=null; TD.pin=null; TD.posts=null; save(); NAV=[{v:'welcome'}]; render(); }),
   settings:()=>sheet(`<div class="row"><div class="grow b7" style="font-size:17px">Settings</div><button class="ib" data-a="closeSheet">${ic('x')}</button></div><div class="col mt12">
      <div><div class="small b6 mb8">Reading text size</div><div class="seg">${[[.9,'Small'],[1,'Medium'],[1.15,'Large']].map(([v,l])=>`<button class="${S.prefs.fs===v?'on':''}" data-a="pref" data-k="fs" data-x="${v}">${l}</button>`).join('')}</div></div>
      <div><div class="small b6 mb8">Subject quiz length</div><div class="seg">${[5,10,20].map(v=>`<button class="${S.prefs.qlen===v?'on':''}" data-a="pref" data-k="qlen" data-x="${v}">${v} questions</button>`).join('')}</div></div>
@@ -8701,6 +8702,7 @@ const A = {
   lpStep:(el)=>{ lpEnsure(el.dataset.x); lpSeek(el.dataset.x, LP.i + +el.dataset.d); },
   lpAns:(el)=>lpAnswer(el.dataset.x, +el.dataset.k),
   lpSeekBar:(el)=>{ const r=el.getBoundingClientRect(); const f=clamp((LASTEV.clientX-r.left)/r.width,0,1); const sl=lessonSlides(el.dataset.x); const total=sl.reduce((a,x)=>a+x.dur,0); let t=f*total, i=0; while(i<sl.length-1 && t>=sl[i].dur){ t-=sl[i].dur; i++; } lpSeek(el.dataset.x,i); LP.el=t; lpUI(); },
+  livDel:(el)=>confirmSheet('Remove this for everyone?','Students in your class will no longer see it.','Remove', async()=>{ try{ const r=await rpc('class_post_delete',{p_code:TD.rep.class.code,p_pin:TD.pin,p_id:el.dataset.x}); if(r&&r.ok){ await tLoadPosts(); toast('Removed'); } else toast((r&&r.error)||'Could not remove'); }catch(e){ toast('Could not reach the server'); } }, true),
   confirmYes:()=>{ const f=CONFIRM; CONFIRM=null; closeSheet(); if(f) f(); }
 };
 
@@ -8713,13 +8715,17 @@ const F = {
     if(S.accounts[roll]){ replace('signup',{err:'An account with this roll number already exists. Log in instead.', name, roll}); return; }
     S.role='student'; const prof=courseProf(fd); S.accounts[roll]={name, pw:hashPw(fd.get('pw')), profile:prof}; S.user={name, roll}; S.profile=prof; S.onboarded=true; save(); NAV=[{v:'today'}]; render(); window.scrollTo(0,0); toast('Account created'); const cc=String(fd.get('cls')||'').trim(); if(cc) joinClass(cc); },
   joinCls:(fd)=>joinClass(fd.get('code')),
-  upNote:(fd)=>{ const u={id:uid(), ch:String(fd.get('ch')), title:String(fd.get('title')).trim(), body:String(fd.get('body')).trim(), by:S.user.name, at:Date.now()}; if(!u.title||!u.body) return; if(!/^##\s/m.test(u.body)) u.body='## '+u.title+'\n'+u.body; S.uploads=(S.uploads||[]).concat([u]); save(); render(); window.scrollTo(0,0); buzz(12); toast('Shared with your class'); },
-  annPost:(fd)=>{ const a={id:uid(), title:String(fd.get('title')).trim(), body:String(fd.get('body')).trim(), by:S.user.name, role:ROLE(), aud:String(fd.get('aud')||'class'), at:Date.now()}; if(!a.title||!a.body) return; S.ann=(S.ann||[]).concat([a]); save(); render(); buzz(12); toast(a.aud==='all'?'Sent to the whole college':'Sent to your class'); },
+  upNote:async(fd)=>{ if(LIVE()){ if(TD.busy) return; let body=String(fd.get('body')).trim(); const title=String(fd.get('title')).trim(); if(!title||!body) return; if(!/^##\s/m.test(body)) body='## '+title+'\n'+body;
+      TD.busy=true; render(); try{ await tPost('note', title, body, String(fd.get('ch'))); TD.busy=false; render(); window.scrollTo(0,0); buzz(12); toast('Shared with your class'); }catch(e){ TD.busy=false; render(); toast(/fetch|network/i.test(e.message)?'Could not reach the server':e.message); } return; }
+    const u={id:uid(), ch:String(fd.get('ch')), title:String(fd.get('title')).trim(), body:String(fd.get('body')).trim(), by:S.user.name, at:Date.now()}; if(!u.title||!u.body) return; if(!/^##\s/m.test(u.body)) u.body='## '+u.title+'\n'+u.body; S.uploads=(S.uploads||[]).concat([u]); save(); render(); window.scrollTo(0,0); buzz(12); toast('Shared with your class'); },
+  annPost:async(fd)=>{ if(LIVE() && String(fd.get('aud'))==='class'){ if(TD.busy) return; const title=String(fd.get('title')).trim(), body=String(fd.get('body')).trim(); if(!title||!body) return;
+      TD.busy=true; render(); try{ await tPost('ann', title, body); TD.busy=false; render(); buzz(12); toast('Sent to your class'); }catch(e){ TD.busy=false; render(); toast(/fetch|network/i.test(e.message)?'Could not reach the server':e.message); } return; }
+    const a={id:uid(), title:String(fd.get('title')).trim(), body:String(fd.get('body')).trim(), by:S.user.name, role:ROLE(), aud:String(fd.get('aud')||'class'), at:Date.now()}; if(!a.title||!a.body) return; S.ann=(S.ann||[]).concat([a]); save(); render(); buzz(12); toast(a.aud==='all'?'Sent to the whole college':'Sent to your class'); },
   tCreate:async(fd)=>{ if(TD.busy) return; TD.busy=true; TD.err=''; render();
     try{ const code=await rpc('create_class',{p_name:String(fd.get('name')).trim(), p_teacher:String(fd.get('teacher')).trim(), p_pin:String(fd.get('pin'))}); TD.busy=false; S.tcode=code; save(); replace('teacher',{created:code}); window.scrollTo(0,0); buzz(12); }
     catch(e){ TD.busy=false; TD.err=/PIN/.test(e.message)?'PIN must be 4 to 8 digits.':'Could not create the class. Check your internet and try again.'; render(); } },
-  tOpen:async(fd)=>{ if(TD.busy) return; TD.busy=true; TD.err=''; render(); const code=String(fd.get('code')).trim().toUpperCase(), pin=String(fd.get('pin'));
-    try{ const r=await rpc('class_report',{p_code:code, p_pin:pin}); TD.busy=false; if(r&&r.ok){ TD.rep=r; TD.pin=pin; S.tcode=code; save(); go('tdash'); } else { TD.err=(r&&r.error)||'Could not open the dashboard'; render(); } }
+  tOpen:async(fd)=>{ if(TD.busy) return; const fromMode=ROLE()==='teacher'&&S.user; TD.busy=true; TD.err=''; render(); const code=String(fd.get('code')).trim().toUpperCase(), pin=String(fd.get('pin'));
+    try{ const r=await rpc('class_report',{p_code:code, p_pin:pin}); TD.busy=false; if(r&&r.ok){ enterTeacher(r, pin); toast(fromMode?'Connected to your class':'Welcome, '+r.class.teacher); } else { TD.err=(r&&r.error)||'Could not open the dashboard'; render(); } }
     catch(e){ TD.busy=false; TD.err='Could not reach the server. Check your internet and try again.'; render(); } },
   profileSave:(fd)=>{ S.user.name=fd.get('name').trim()||S.user.name; S.profile=courseProf(fd); if(S.user.roll&&S.accounts[S.user.roll]){ S.accounts[S.user.roll].name=S.user.name; S.accounts[S.user.roll].profile=S.profile; } if(cur().v==='subjects') delete cur().sem; save(); closeSheet(); render(); toast('Profile updated'); },
   askToday:(fd)=>{ const q=(fd.get('q')||'').trim(); if(!q) return; go('assistant'); askAssistant(q); },
@@ -8895,16 +8901,24 @@ const DEMO_ROLES=[
   {k:'admin', t:'Admin · Principal’s office', s:'College-wide usage, departments and reports', icon:'grid', bg:'#ede7fb', fg:'#5b3fb5'}];
 const STAFF={teacher:{name:'Dr. R. Kumar', roll:'DEMOTEACH', title:'Assistant Professor, Department of Physics'}, admin:{name:'Dr. S. Lakshmi', roll:'DEMOADMIN', title:'Principal’s office · Administrator'}};
 function demoStaff(k){
-  const p=STAFF[k]; S.role=k; S.user={name:p.name, roll:p.roll}; S.profile={degree:'M.Sc.',dept:'Physics',year:1,sem:1}; S.onboarded=true;
+  const p=STAFF[k]; if(k!=='teacher'){ TD.rep=null; TD.pin=null; TD.posts=null; } S.role=k; S.user={name:p.name, roll:p.roll}; S.profile={degree:'M.Sc.',dept:'Physics',year:1,sem:1}; S.onboarded=true;
   S.ann=S.ann||[]; if(!S.ann.some(a=>a.seed)) S.ann.push({id:uid(), seed:true, title:'Semester II classes begin on 5 January', body:'Timetables will be shared by each department. DGVC Learn will carry notes for every new paper from the first week.', by:STAFF.admin.name, role:'admin', aud:'all', at:Date.now()-2*864e5});
   save(); NAVDIR='nt'; NAV=[{v:roleHome()}]; render(); window.scrollTo(0,0); buzz(12); toast(k==='teacher'?'Teacher mode (demo)':'Admin mode (demo)');
 }
+const liveBanner = () => ROLE()!=='teacher'?'' : LIVE()
+  ? `<div class="note mt12" style="background:#e6f4ea;color:#1e6b3a">${ic('check','s')}<div>Connected to <b>${esc(TD.rep.class.name)}</b> (code ${esc(TD.rep.class.code)}). What you share here reaches every student in the class.</div></div>`
+  : `<div class="note mt12">${ic('info','s')}<div>Demo mode: this stays on this phone. <button class="linkbtn" data-a="tab" data-v="t_home" style="font-weight:700;text-decoration:underline">Connect your real class</button> to reach students.</div></div>`;
 const sampleChip = () => `<span class="samplechip">${ic('info','s')} Sample data</span>`;
 const roleChip = () => ({teacher:'<span class="rolechip t">Teacher</span>', admin:'<span class="rolechip a">Admin</span>'})[ROLE()]||'<span class="rolechip s">Student</span>';
-function annVisible(){ return (S.ann||[]).slice().sort((a,b)=>b.at-a.at); }
-function annItem(a){ return `<div class="ann ${a.aud==='all'?'all':''}"><div class="h">${a.aud==='all'?'Whole college':'Your class'} · ${esc(a.by)} · ${agoTxt(a.at)}</div><div class="t">${esc(a.title)}</div><div class="b">${esc(a.body)}</div></div>`; }
+function annVisible(){ const t=(S.feed||{}).teacher||'Your teacher';
+  const live=ROLE()==='student'?feedPosts().filter(p=>p.kind==='ann').map(p=>({id:p.id,title:p.title,body:p.body,by:t,role:'teacher',aud:'class',at:+new Date(p.at)})):[];
+  const tl=ROLE()==='teacher'&&LIVE()?(TD.posts||[]).filter(p=>p.kind==='ann').map(p=>({id:p.id,title:p.title,body:p.body,by:TD.rep.class.teacher,role:'teacher',aud:'class',at:+new Date(p.at),live:true})):[];
+  return (S.ann||[]).concat(live,tl).sort((a,b)=>b.at-a.at); }
+function allUploads(){ const t=(S.feed||{}).teacher||'Your teacher';
+  return (S.uploads||[]).concat(feedPosts().filter(p=>p.kind==='note').map(p=>({id:p.id, ch:p.chapter, title:p.title, body:p.body, by:t, at:+new Date(p.at)}))); }
+function annItem(a){ return `<div class="ann ${a.aud==='all'?'all':''}">${a.live?`<button class="ib" style="float:right;margin:-6px -6px 0 0" data-a="livDel" data-x="${a.id}" aria-label="Remove">${ic('trash','s')}</button>`:''}<div class="h">${a.aud==='all'?'Whole college':'Your class'} · ${esc(a.by)} · ${agoTxt(a.at)}</div><div class="t">${esc(a.title)}</div><div class="b">${esc(a.body)}</div></div>`; }
 function annCard(){ const a=annVisible().slice(0,2); return a.length?`<div class="sec"><h3>Announcements</h3></div>${a.map(annItem).join('')}`:''; }
-function myUploads(chId){ return (S.uploads||[]).filter(u=>u.ch===chId); }
+function myUploads(chId){ return allUploads().filter(u=>u.ch===chId); }
 const SAMPLE_NAMES=['Arun Prakash','Bhavana S','Charan Raj','Divya Menon','Ezhil Arasan','Fathima Z','Gokul K','Harini V','Imran Basha','Janani R','Karthik M','Lavanya P','Mohammed Aslam','Nandhini G','Pradeep T','Revathi K','Sanjay R','Tharun B','Uma Maheswari','Vignesh S','Yamini D','Abinaya J','Balaji N','Deepika A','Elango P','Gayathri M','Hariharan L','Keerthana S'];
 function sampleReport(){
   const pr=progOf(); const day=864e5, now=Date.now();
@@ -8942,34 +8956,43 @@ const staffHead = (title, sub) => `<div class="pad" style="padding-top:16px;padd
 const greetWord = () => { const h=new Date().getHours(); return h<12?'Good morning':h<17?'Good afternoon':'Good evening'; };
 
 /* Teacher */
-V.t_home = () => { const R=sampleReport(); const st=R.students, wk=st.filter(x=>Date.now()-new Date(x.last_seen)<7*864e5).length; const weak=R.chapters.filter(c=>c.quiz_avg<60).slice(0,2);
-  const mine=annVisible().filter(a=>a.role==='teacher'); const ups=S.uploads||[];
-  return `${minibar('Home')}<div class="fade">${staffHead(`${greetWord()}, ${esc(S.user.name.replace(/^Dr\.\s*/,'').split(' ').slice(-1)[0])}`, STAFF.teacher.title)}<div class="pad">
+V.t_home = () => { const R=LIVE()?TD.rep:sampleReport(); const st=R.students, wk=st.filter(x=>Date.now()-new Date(x.last_seen)<7*864e5).length; const weak=(R.chapters||[]).filter(c=>CH(c.chapter)&&c.quiz_avg!=null&&+c.quiz_avg<60).slice(0,2);
+  const mine=annVisible().filter(a=>a.role==='teacher'); const ups=LIVE()?(TD.posts||[]).filter(p=>p.kind==='note'):(S.uploads||[]);
+  return `${minibar('Home')}<div class="fade">${staffHead(`${greetWord()}, ${esc(S.user.name.replace(/^Dr\.\s*/,'').split(' ').slice(-1)[0])}`, LIVE()?'Teacher · '+esc(TD.rep.class.name):STAFF.teacher.title)}<div class="pad">
    <button class="hero" style="width:100%;text-align:left;display:block;color:#fff" data-a="tab" data-v="t_class"><div class="lbl">Your class</div><div class="b7 mt8" style="font-size:19px">${esc(R.class.name)}</div>
      <div class="row mt12" style="gap:18px"><div><div style="font-family:var(--serif);font-size:30px;color:var(--gold-2);font-weight:600">${st.length}</div><div class="tiny" style="color:#9aa4bd">students</div></div><div><div style="font-family:var(--serif);font-size:30px;color:var(--gold-2);font-weight:600">${wk}</div><div class="tiny" style="color:#9aa4bd">active this week</div></div><div><div style="font-family:var(--serif);font-size:30px;color:var(--gold-2);font-weight:600">${ups.length}</div><div class="tiny" style="color:#9aa4bd">notes shared</div></div></div>
-     <div class="tiny mt12" style="color:#9aa4bd">Tap to see every student · sample data</div></button>
+     <div class="tiny mt12" style="color:#9aa4bd">Tap to see every student · ${LIVE()?`live · code ${esc(R.class.code)}`:'sample data'}</div></button>
+   ${LIVE()?'':connectCard()}
    <div class="qa"><button data-a="tab" data-v="t_content">${ic('file')}Share notes</button><button data-a="tab" data-v="t_ann">${ic('bell')}Post announcement</button></div>
-   ${weak.length?`<div class="sec"><h3>Needs attention</h3>${sampleChip()}</div><div class="card list">${weak.map(c=>{ const m=CH(c.chapter); return `<div class="srow"><b>${esc(SUBJ(m.sid).short)} · Ch ${chNum(m)} · ${esc(m.title)}</b><span class="ago old">${c.quiz_avg}%</span><span class="sx">Class quiz average is low. Consider a revision session or extra notes.</span></div>`; }).join('')}</div>`:''}
+   ${weak.length?`<div class="sec"><h3>Needs attention</h3>${LIVE()?'':sampleChip()}</div><div class="card list">${weak.map(c=>{ const m=CH(c.chapter); return `<div class="srow"><b>${esc(SUBJ(m.sid).short)} · Ch ${chNum(m)} · ${esc(m.title)}</b><span class="ago old">${c.quiz_avg}%</span><span class="sx">Class quiz average is low. Consider a revision session or extra notes.</span></div>`; }).join('')}</div>`:''}
    ${mine.length?`<div class="sec"><h3>Your announcements</h3></div>${mine.slice(0,2).map(annItem).join('')}`:''}
    <div style="height:12px"></div></div></div>`; };
-V.t_class = () => `${minibar('Class')}<div class="fade">${staffHead('M.Sc. Physics I Year','Class progress at a glance')}<div class="pad">${tdashHtml(sampleReport())}
-   <div class="card cp mt16 small muted">This is sample data for the demo. Teachers can also create a real class from the welcome screen (“I’m a teacher”) and share its code with students.</div><div style="height:12px"></div></div></div>`;
-V.t_content = () => { const ups=(S.uploads||[]).slice().sort((a,b)=>b.at-a.at); const subs=DG.subjects.filter(s=>subjProgId(s)==='phy');
-  return `${minibar('Content')}<div class="fade">${staffHead('Share notes','Notes you share appear in the chapter’s Notes list for your students')}<div class="pad">
+V.t_class = () => LIVE()
+ ? `${minibar('Class')}<div class="fade">${staffHead(esc(TD.rep.class.name),'Live class progress')}<div class="pad"><div class="row mt12"><button class="btn sm soft" data-a="tRefresh">${ic('refresh','s')} Refresh</button></div>${tdashHtml(TD.rep)}<div style="height:12px"></div></div></div>`
+ : `${minibar('Class')}<div class="fade">${staffHead('M.Sc. Physics I Year','Class progress at a glance')}<div class="pad">${tdashHtml(sampleReport())}
+   ${connectCard()}<div style="height:12px"></div></div></div>`;
+const connectCard = () => `<div class="card cp mt16" style="border:1.5px solid var(--gold)"><div class="b7" style="color:var(--navy)">${ic('user','s')} Use your real class</div>
+   <div class="small muted mt4">Enter your class code and PIN. Then your class dashboard shows real students, and notes and announcements you share reach every student’s phone.</div>
+   <form data-f="tOpen" class="mt12">${TD.err?`<div class="note mb8" style="background:var(--bad-soft);color:var(--bad)">${ic('info','s')}<div>${esc(TD.err)}</div></div>`:''}
+    <div class="row" style="gap:8px"><input class="inp" name="code" required maxlength="8" autocapitalize="characters" placeholder="Code" value="${esc(S.tcode||'')}" style="text-transform:uppercase;letter-spacing:.12em"><input class="inp" name="pin" required inputmode="numeric" pattern="[0-9]{4,8}" type="password" placeholder="PIN"></div>
+    <button class="btn gold full mt8" ${TD.busy?'disabled':''}>${TD.busy?'Connecting…':'Connect'}</button></form>
+   <button class="btn soft full mt8" data-a="go" data-v="teacher">No class yet? Create one</button></div>`;
+V.t_content = () => { const ups=(LIVE()?(TD.posts||[]).filter(p=>p.kind==='note').map(p=>({id:p.id,ch:p.chapter,title:p.title,at:+new Date(p.at),live:true})):(S.uploads||[])).slice().sort((a,b)=>b.at-a.at); const subs=DG.subjects.filter(s=>subjProgId(s)==='phy');
+  return `${minibar('Content')}<div class="fade">${staffHead('Share notes','Notes you share appear in the chapter’s Notes list for your students')}<div class="pad">${liveBanner()}
    <form data-f="upNote" class="card cp mt12">
      <div class="field"><label>Paper</label><select class="inp" name="sid" data-i="upSubj">${subs.map(s=>`<option value="${s.id}">${esc(s.name)} (${SEMNAME(s.sem)})</option>`).join('')}</select></div>
      <div class="field"><label>Chapter</label><select class="inp" name="ch" id="upCh">${chaptersOf(subs[0].id).map(c=>`<option value="${c.id}">Ch ${chNum(c)} · ${esc(c.title)}</option>`).join('')}</select></div>
      <div class="field"><label>Title</label><input class="inp" name="title" required maxlength="80" placeholder="e.g. Residue theorem: solved problems"></div>
      <div class="field"><label>Notes</label><textarea class="inp" name="body" required rows="6" placeholder="Type or paste your notes. Use ## for headings and - for bullet points."></textarea></div>
-     <button class="btn gold full">${ic('send','s')} Share with my class</button></form>
+     <button class="btn gold full" ${TD.busy?'disabled':''}>${ic('send','s')} ${TD.busy?'Sharing…':'Share with my class'}</button></form>
    <div class="sec"><h3>Shared notes (${ups.length})</h3></div>
-   ${ups.length?`<div class="card list">${ups.map(u=>{ const m=CH(u.ch); return `<div class="uprow">${PDFIC}<div class="grow" style="min-width:0"><div class="b7" style="color:var(--navy)">${esc(u.title)}</div><div class="small muted">${esc(SUBJ(m.sid).short)} · Ch ${chNum(m)} · ${esc(m.title)} · ${agoTxt(u.at)}</div></div><button class="ib" data-a="upDel" data-x="${u.id}" aria-label="Remove">${ic('trash')}</button></div>`; }).join('')}</div>`:`<div class="card cp small muted">Nothing shared yet. Notes you share open for students just like the app’s own notes, and they can download them as PDF.</div>`}
+   ${ups.length?`<div class="card list">${ups.map(u=>{ const m=CH(u.ch); return `<div class="uprow">${PDFIC}<div class="grow" style="min-width:0"><div class="b7" style="color:var(--navy)">${esc(u.title)}</div><div class="small muted">${esc(SUBJ(m.sid).short)} · Ch ${chNum(m)} · ${esc(m.title)} · ${agoTxt(u.at)}</div></div><button class="ib" data-a="${u.live?'livDel':'upDel'}" data-x="${u.id}" aria-label="Remove">${ic('trash')}</button></div>`; }).join('')}</div>`:`<div class="card cp small muted">Nothing shared yet. Notes you share open for students just like the app’s own notes, and they can download them as PDF.</div>`}
    <div style="height:12px"></div></div></div>`; };
 const annForm = (aud) => `<form data-f="annPost" class="card cp mt12"><input type="hidden" name="aud" value="${aud}">
      <div class="field"><label>Title</label><input class="inp" name="title" required maxlength="80" placeholder="${aud==='all'?'e.g. Semester exam timetable published':'e.g. Extra class on Friday at 2 pm'}"></div>
      <div class="field"><label>Message</label><textarea class="inp" name="body" required rows="4" maxlength="600" placeholder="Write your announcement"></textarea></div>
-     <button class="btn gold full">${ic('send','s')} ${aud==='all'?'Send to the whole college':'Send to my class'}</button></form>`;
-V.t_ann = () => `${minibar('Announce')}<div class="fade">${staffHead('Announcements','Messages appear on your students’ Home screen')}<div class="pad">${annForm('class')}
+     <button class="btn gold full" ${TD.busy?'disabled':''}>${ic('send','s')} ${TD.busy?'Sending…':aud==='all'?'Send to the whole college':'Send to my class'}</button></form>`;
+V.t_ann = () => `${minibar('Announce')}<div class="fade">${staffHead('Announcements','Messages appear on your students’ Home screen')}<div class="pad">${liveBanner()}${annForm('class')}
    <div class="sec"><h3>Recent</h3></div>${annVisible().map(annItem).join('')||'<div class="card cp small muted">No announcements yet.</div>'}<div style="height:12px"></div></div></div>`;
 
 /* Admin */
@@ -9007,7 +9030,7 @@ V.a_people = () => { const P=S.pending||PENDING_SEED; const pend=P.filter(x=>!x.
    <div style="height:12px"></div></div></div>`; };
 V.a_ann = () => `${minibar('Announce')}<div class="fade">${staffHead('Announce to the college','Reaches every student and teacher on their Home screen')}<div class="pad">${annForm('all')}
    <div class="sec"><h3>Recent</h3></div>${annVisible().map(annItem).join('')||'<div class="card cp small muted">No announcements yet.</div>'}<div style="height:12px"></div></div></div>`;
-V.r_me = () => { const p=STAFF[ROLE()]||{}; return `${topbar('Profile',{back:false})}<div class="pad fade">
+V.r_me = () => { const p=(ROLE()==='teacher'&&LIVE())?{title:'Teacher · '+TD.rep.class.name}:(STAFF[ROLE()]||{}); return `${topbar('Profile',{back:false})}<div class="pad fade">
    <div class="card cp mt12 row"><div style="width:58px;height:58px;border-radius:18px;background:var(--navy);color:var(--gold-2);display:grid;place-items:center;font-weight:800;font-size:20px">${initials()}</div><div class="grow"><div class="b7" style="font-size:17px">${esc(S.user.name)}</div><div class="small muted">${esc(p.title||'')}</div><div class="mt8">${roleChip()}</div></div></div>
    <div class="card list mt16"><button class="li" data-a="demoLogin">${ic('refresh')}<span class="grow">Switch role</span>${ic('right','s')}</button><button class="li" data-a="logout">${ic('logout')}<span class="grow">Log out</span>${ic('right','s')}</button></div>
    <div class="tiny muted mt12" style="text-align:center">Demo mode · figures marked “Sample data” are illustrative</div></div>`; };
@@ -9060,7 +9083,7 @@ addEventListener('online', flushTrack); setInterval(flushTrack, 60e3);
 async function joinClass(code){
   code=String(code||'').trim().toUpperCase(); if(!code) return;
   try{ const r=await rpc('join_class',{p_code:code, p_roll:S.user.roll||'GUEST', p_name:S.user.name});
-    if(r&&r.ok){ S.cls={code:r.code, name:r.class_name, teacher:r.teacher}; save(); toast(`Joined ${r.class_name}`); buzz(12); render(); track('open_chapter', null); }
+    if(r&&r.ok){ S.cls={code:r.code, name:r.class_name, teacher:r.teacher}; save(); syncFeed(true); toast(`Joined ${r.class_name}`); buzz(12); render(); track('open_chapter', null); }
     else toast((r&&r.error)||'Could not join that class'); }
   catch(e){ toast('Could not reach the server. Check your internet and try again.'); }
 }
@@ -9070,7 +9093,28 @@ function classCard(){
 }
 const plu=(n,w,pl)=>`${n} ${+n===1?w:(pl||w+'s')}`;
 const agoTxt = t => { const m=Math.round((Date.now()-new Date(t))/60000); if(m<2) return 'just now'; if(m<60) return m+' min ago'; const h=Math.round(m/60); if(h<24) return h+' h ago'; const d=Math.round(h/24); return d===1?'yesterday':d+' days ago'; };
-let TD={rep:null, pin:null, busy:false, err:''};
+let TD={rep:null, pin:null, busy:false, err:'', posts:null};
+/* Live class: once a teacher opens a real class with its code + PIN, Teacher mode reads and writes Supabase.
+   The PIN stays in memory only (never saved), so it is asked again after a reload. */
+const LIVE = () => !!(TD.rep && TD.pin);
+async function tLoadPosts(){ if(!LIVE()) return; try{ const r=await rpc('class_feed',{p_code:TD.rep.class.code}); if(r&&r.ok){ TD.posts=r.posts||[]; render(); } }catch(e){} }
+async function tPost(kind, title, body, chapter){
+  const r=await rpc('class_post',{p_code:TD.rep.class.code, p_pin:TD.pin, p_kind:kind, p_title:title, p_body:body, p_chapter:chapter||null});
+  if(!r||!r.ok) throw new Error((r&&r.error)||'Could not post'); await tLoadPosts(); return r; }
+function enterTeacher(rep, pin){ TD.rep=rep; TD.pin=pin; TD.err=''; S.tcode=rep.class.code; S.role='teacher';
+  if(!S.user || S.user.roll==='DEMOTEACH' || String(S.user.roll||'').startsWith('T-')) { S.user={name:rep.class.teacher, roll:'T-'+rep.class.code}; S.profile=S.profile||{degree:'M.Sc.',dept:'Physics',year:1,sem:1}; }
+  S.onboarded=true; save(); NAVDIR='nt'; NAV=[{v:'t_home'}]; render(); window.scrollTo(0,0); tLoadPosts(); }
+/* Students: pull their class's notes and announcements */
+const FEED={busy:false, at:0};
+async function syncFeed(force){
+  if(!S.cls||!S.user||FEED.busy||!navigator.onLine) return; if(!force && Date.now()-FEED.at<60e3) return;
+  FEED.busy=true; FEED.at=Date.now();
+  try{ const r=await rpc('class_feed',{p_code:S.cls.code}); if(r&&r.ok){ const before=JSON.stringify((S.feed||{}).posts||[]); S.feed={code:S.cls.code, teacher:r.teacher, posts:r.posts||[]}; save();
+      if(JSON.stringify(S.feed.posts)!==before && !document.querySelector('.gd')) render(); } }
+  catch(e){} finally{ FEED.busy=false; } }
+const feedPosts = () => (S.feed && S.cls && S.feed.code===S.cls.code) ? S.feed.posts : [];
+addEventListener('online', ()=>syncFeed(true)); setInterval(()=>syncFeed(false), 60e3);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) syncFeed(false); });
 V.teacher = p => `${topbar('Teachers')}<div class="pad fade" style="padding-bottom:30px">
   <h2 class="serif" style="font-size:26px;font-weight:600;color:var(--navy);margin:14px 0 4px">Class dashboard</h2>
   <div class="small muted">See which chapters your students open, what they revise and where they struggle.</div>
@@ -9213,7 +9257,7 @@ function noteFiles(id){
   return F;
 }
 function docSrc(id,k){
-  if(String(k).startsWith('up_')){ const u=(S.uploads||[]).find(u=>'up_'+u.id===k); return u?u.body:'## Not available\nThis file was removed by the teacher.'; }
+  if(String(k).startsWith('up_')){ const u=allUploads().find(u=>'up_'+u.id===k); return u?u.body:'## Not available\nThis file was removed by the teacher.'; }
   const d=DG.ch[id];
   if(k==='qb') return qbSource(id);
   if(!d||k==='notes') return notesSource(id);
@@ -9223,7 +9267,7 @@ function docSrc(id,k){
   if(k==='apps') return `## Real-world applications\n${(d.apps||[]).map(a=>'- '+a).join('\n')}\n\n> Mention one or two of these in long answers to show the topic in context.`;
   return notesSource(id);
 }
-function docName(id,k){ if(String(k).startsWith('up_')){ const u=(S.uploads||[]).find(u=>'up_'+u.id===k); return u?u.title:'Teacher notes'; } return k==='qb'?'Question bank':((noteFiles(id).find(f=>f.k===k)||{name:'Notes'}).name); }
+function docName(id,k){ if(String(k).startsWith('up_')){ const u=allUploads().find(u=>'up_'+u.id===k); return u?u.title:'Teacher notes'; } return k==='qb'?'Question bank':((noteFiles(id).find(f=>f.k===k)||{name:'Notes'}).name); }
 function readMins(id,k){ try{ const w=docSrc(id,k).split(/\s+/).length; return Math.max(1, Math.round(w/(k==='qb'?120:180))); }catch(e){ return 3; } }
 function openedLabel(key){ const t=(S.opened||{})[key]; if(!t) return ''; const days=Math.floor((Date.now()-t)/86400000); return days<1?'Opened today':days<2?'Opened yesterday':`Opened ${days} days ago`; }
 const fileRow=(m,f,i)=>{ const key=m.id+':'+f.k, op=openedLabel(key);
@@ -9278,7 +9322,7 @@ function pdfWire(c){
 }
 
 /* ---- boot ---- */
-startNav(); render(); initCaps();
+startNav(); render(); initCaps(); syncFeed(true);
 </script>
 </body>
 </html>
