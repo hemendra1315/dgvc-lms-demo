@@ -94,6 +94,7 @@ textarea.inp{height:auto;min-height:96px;padding:12px 14px;resize:vertical}
 .search input{border:0;outline:0;flex:1;background:transparent;height:100%}
 
 /* notice */
+.filepick{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1.5px dashed var(--line);border-radius:12px;background:#fff;color:var(--ink-2);font-size:14px;font-weight:600;cursor:pointer;position:relative;overflow:hidden}.filepick .ico{color:var(--gold)}.filepick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.filepick input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .linkbtn{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
 .note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--gold-soft);color:#6f5524;font-size:12.5px;line-height:1.45}
 .note.navy{background:#e9edf5;color:var(--navy-3)}
@@ -8509,7 +8510,7 @@ if(!S.exams.some(e=>SUBJ(e.sid)&&SUBJ(e.sid).prog==='phy')) S.exams=S.exams.conc
 S.prefs = Object.assign(fresh().prefs, S.prefs||{}); S.log=S.log||[]; S.accounts=S.accounts||{};
 S.saved = (S.saved||[]).filter(x=>['note','paper','ainote'].includes(x.type));
 let NAV = [], RUN = null;
-function save(){ store.save(S); }
+function save(){ return store.save(S); }
 const cur = () => NAV[NAV.length-1];
 function logIt(text){ S.log.unshift({text, at:Date.now()}); S.log=S.log.slice(0,50); }
 
@@ -8703,6 +8704,12 @@ const A = {
   lpAns:(el)=>lpAnswer(el.dataset.x, +el.dataset.k),
   lpSeekBar:(el)=>{ const r=el.getBoundingClientRect(); const f=clamp((LASTEV.clientX-r.left)/r.width,0,1); const sl=lessonSlides(el.dataset.x); const total=sl.reduce((a,x)=>a+x.dur,0); let t=f*total, i=0; while(i<sl.length-1 && t>=sl[i].dur){ t-=sl[i].dur; i++; } lpSeek(el.dataset.x,i); LP.el=t; lpUI(); },
   livDel:(el)=>confirmSheet('Remove this for everyone?','Students in your class will no longer see it.','Remove', async()=>{ try{ const r=await rpc('class_post_delete',{p_code:TD.rep.class.code,p_pin:TD.pin,p_id:el.dataset.x}); if(r&&r.ok){ await tLoadPosts(); toast('Removed'); } else toast((r&&r.error)||'Could not remove'); }catch(e){ toast('Could not reach the server'); } }, true),
+  openFile:async(el)=>{ const u=allUploads().find(x=>x.id===el.dataset.x); if(!u||!u.file) return; track('open_file', u.ch+':up', null);
+    try{ const url=await fileBlobUrl(u);
+      if(el.dataset.k==='dl'){ const a=document.createElement('a'); a.href=String(u.file.url).startsWith('data:')?url:url+'?download='+encodeURIComponent(u.file.name||'file'); a.download=u.file.name||'file'; document.body.appendChild(a); a.click(); a.remove(); toast('Downloading…'); return; }
+      if(/^image\//.test(u.file.type)){ sheet(`<div class="b7" style="font-size:16px">${esc(u.title)}</div><img src="${esc(url)}" alt="${esc(u.title)}" style="width:100%;border-radius:12px;margin-top:12px;background:#eee"><div class="row mt12" style="gap:8px"><button class="btn soft grow" data-a="closeSheet">Close</button><button class="btn gold grow" data-a="openFile" data-x="${esc(u.id)}" data-k="dl">${ic('dl','s')} Download</button></div>`); return; }
+      const w=window.open(url,'_blank'); if(w){ try{ w.opener=null; }catch(e){} } else { const a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+    }catch(e){ toast('Could not open the file'); } },
   confirmYes:()=>{ const f=CONFIRM; CONFIRM=null; closeSheet(); if(f) f(); }
 };
 
@@ -8715,9 +8722,19 @@ const F = {
     if(S.accounts[roll]){ replace('signup',{err:'An account with this roll number already exists. Log in instead.', name, roll}); return; }
     S.role='student'; const prof=courseProf(fd); S.accounts[roll]={name, pw:hashPw(fd.get('pw')), profile:prof}; S.user={name, roll}; S.profile=prof; S.onboarded=true; save(); NAV=[{v:'today'}]; render(); window.scrollTo(0,0); toast('Account created'); const cc=String(fd.get('cls')||'').trim(); if(cc) joinClass(cc); },
   joinCls:(fd)=>joinClass(fd.get('code')),
-  upNote:async(fd)=>{ if(LIVE()){ if(TD.busy) return; let body=String(fd.get('body')).trim(); const title=String(fd.get('title')).trim(); if(!title||!body) return; if(!/^##\s/m.test(body)) body='## '+title+'\n'+body;
-      TD.busy=true; render(); try{ await tPost('note', title, body, String(fd.get('ch'))); TD.busy=false; render(); window.scrollTo(0,0); buzz(12); toast('Shared with your class'); }catch(e){ TD.busy=false; render(); toast(/fetch|network/i.test(e.message)?'Could not reach the server':e.message); } return; }
-    const u={id:uid(), ch:String(fd.get('ch')), title:String(fd.get('title')).trim(), body:String(fd.get('body')).trim(), by:S.user.name, at:Date.now()}; if(!u.title||!u.body) return; if(!/^##\s/m.test(u.body)) u.body='## '+u.title+'\n'+u.body; S.uploads=(S.uploads||[]).concat([u]); save(); render(); window.scrollTo(0,0); buzz(12); toast('Shared with your class'); },
+  upNote:async(fd)=>{ if(TD.busy) return;
+    const title=String(fd.get('title')).trim(); let body=String(fd.get('body')||'').trim(); const f=fd.get('file'); const hasF=f&&f.size>0;
+    if(!title) return; if(!body&&!hasF){ toast('Write some notes or attach a file'); return; }
+    if(hasF && !FILE_OK[f.type] && !/\.(pdf|docx?|pptx?|jpe?g|png|webp)$/i.test(f.name)){ toast('Use a PDF, Word, PowerPoint or photo'); return; }
+    if(hasF && f.size>(LIVE()?FILE_MAX:FILE_LOCAL_MAX)){ toast(LIVE()?'File is larger than 15 MB':'In demo mode files must be under 2 MB. Connect your real class for bigger files.'); return; }
+    if(body && !/^##\s/m.test(body)) body='## '+title+'\n'+body;
+    TD.busy=true; render();
+    try{
+      if(LIVE()){ toast(hasF?'Uploading…':'Sharing…'); const file=hasF?await uploadClassFile(TD.rep.class.code, f):null; await tPost('note', title, body, String(fd.get('ch')), file); }
+      else { const file=hasF?{url:await readDataUrl(f), name:String(f.name).slice(0,120), type:f.type||'', size:f.size}:null;
+        S.uploads=(S.uploads||[]).concat([{id:uid(), ch:String(fd.get('ch')), title, body, file, by:S.user.name, at:Date.now()}]); if(!save()){ S.uploads.pop(); throw new Error('This phone is out of space for demo files'); } }
+      TD.busy=false; render(); window.scrollTo(0,0); buzz(12); toast('Shared with your class');
+    }catch(e){ TD.busy=false; render(); toast(/fetch|network/i.test(e.message)?'Could not reach the server':e.message); } },
   annPost:async(fd)=>{ if(LIVE() && String(fd.get('aud'))==='class'){ if(TD.busy) return; const title=String(fd.get('title')).trim(), body=String(fd.get('body')).trim(); if(!title||!body) return;
       TD.busy=true; render(); try{ await tPost('ann', title, body); TD.busy=false; render(); buzz(12); toast('Sent to your class'); }catch(e){ TD.busy=false; render(); toast(/fetch|network/i.test(e.message)?'Could not reach the server':e.message); } return; }
     const a={id:uid(), title:String(fd.get('title')).trim(), body:String(fd.get('body')).trim(), by:S.user.name, role:ROLE(), aud:String(fd.get('aud')||'class'), at:Date.now()}; if(!a.title||!a.body) return; S.ann=(S.ann||[]).concat([a]); save(); render(); buzz(12); toast(a.aud==='all'?'Sent to the whole college':'Sent to your class'); },
@@ -8748,7 +8765,7 @@ document.addEventListener('click', e=>{
 });
 document.addEventListener('submit', e=>{ const f=e.target.closest('form[data-f]'); if(!f) return; e.preventDefault(); const fn=F[f.dataset.f]; if(fn) fn(new FormData(f), f); });
 document.addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.shiftKey && e.target.matches('.composer textarea')){ e.preventDefault(); e.target.form.requestSubmit(); } if(e.key==='Escape') closeSheet(); });
-document.addEventListener('input', e=>{ const el=e.target; if(el.dataset.i==='upSubj'){ const sel=$('#upCh'); if(sel) sel.innerHTML=chaptersOf(el.value).map(c=>`<option value="${c.id}">Ch ${chNum(c)} · ${esc(c.title)}</option>`).join(''); return; } if(el.dataset.i==='stuffQ'){ cur().q=el.value; const q=el.value.toLowerCase(); $('#stuff').innerHTML=stuffList(S.saved.map(s=>({s,m:savedMeta(s)})).filter(({m})=>!q||(m.title+' '+m.sub).toLowerCase().includes(q))); } });
+document.addEventListener('input', e=>{ const el=e.target; if(el.dataset.i==='upFile'){ const f=el.files&&el.files[0], n=$('#upFileName'); if(n) n.textContent=f?`${f.name} · ${fmtSize(f.size)}`:'Choose a file'; return; } if(el.dataset.i==='upSubj'){ const sel=$('#upCh'); if(sel) sel.innerHTML=chaptersOf(el.value).map(c=>`<option value="${c.id}">Ch ${chNum(c)} · ${esc(c.title)}</option>`).join(''); return; } if(el.dataset.i==='stuffQ'){ cur().q=el.value; const q=el.value.toLowerCase(); $('#stuff').innerHTML=stuffList(S.saved.map(s=>({s,m:savedMeta(s)})).filter(({m})=>!q||(m.title+' '+m.sub).toLowerCase().includes(q))); } });
 
 /* ---- boot: runs at the end of the script, once every helper is defined ---- */
 
@@ -8915,7 +8932,7 @@ function annVisible(){ const t=(S.feed||{}).teacher||'Your teacher';
   const tl=ROLE()==='teacher'&&LIVE()?(TD.posts||[]).filter(p=>p.kind==='ann').map(p=>({id:p.id,title:p.title,body:p.body,by:TD.rep.class.teacher,role:'teacher',aud:'class',at:+new Date(p.at),live:true})):[];
   return (S.ann||[]).concat(live,tl).sort((a,b)=>b.at-a.at); }
 function allUploads(){ const t=(S.feed||{}).teacher||'Your teacher';
-  return (S.uploads||[]).concat(feedPosts().filter(p=>p.kind==='note').map(p=>({id:p.id, ch:p.chapter, title:p.title, body:p.body, by:t, at:+new Date(p.at)}))); }
+  return (S.uploads||[]).concat(feedPosts().filter(p=>p.kind==='note').map(p=>({id:p.id, ch:p.chapter, title:p.title, body:p.body, file:p.file||null, by:t, at:+new Date(p.at)}))); }
 function annItem(a){ return `<div class="ann ${a.aud==='all'?'all':''}">${a.live?`<button class="ib" style="float:right;margin:-6px -6px 0 0" data-a="livDel" data-x="${a.id}" aria-label="Remove">${ic('trash','s')}</button>`:''}<div class="h">${a.aud==='all'?'Whole college':'Your class'} · ${esc(a.by)} · ${agoTxt(a.at)}</div><div class="t">${esc(a.title)}</div><div class="b">${esc(a.body)}</div></div>`; }
 function annCard(){ const a=annVisible().slice(0,2); return a.length?`<div class="sec"><h3>Announcements</h3></div>${a.map(annItem).join('')}`:''; }
 function myUploads(chId){ return allUploads().filter(u=>u.ch===chId); }
@@ -8977,16 +8994,17 @@ const connectCard = () => `<div class="card cp mt16" style="border:1.5px solid v
     <div class="row" style="gap:8px"><input class="inp" name="code" required maxlength="8" autocapitalize="characters" placeholder="Code" value="${esc(S.tcode||'')}" style="text-transform:uppercase;letter-spacing:.12em"></div>
     <button class="btn gold full mt8" ${TD.busy?'disabled':''}>${TD.busy?'Connecting…':'Connect'}</button></form>
    <button class="btn soft full mt8" data-a="go" data-v="teacher">No class yet? Create one</button></div>`;
-V.t_content = () => { const ups=(LIVE()?(TD.posts||[]).filter(p=>p.kind==='note').map(p=>({id:p.id,ch:p.chapter,title:p.title,at:+new Date(p.at),live:true})):(S.uploads||[])).slice().sort((a,b)=>b.at-a.at); const subs=DG.subjects.filter(s=>subjProgId(s)==='phy');
+V.t_content = () => { const ups=(LIVE()?(TD.posts||[]).filter(p=>p.kind==='note').map(p=>({id:p.id,ch:p.chapter,title:p.title,file:p.file,at:+new Date(p.at),live:true})):(S.uploads||[])).slice().sort((a,b)=>b.at-a.at); const subs=DG.subjects.filter(s=>subjProgId(s)==='phy');
   return `${minibar('Content')}<div class="fade">${staffHead('Share notes','Notes you share appear in the chapter’s Notes list for your students')}<div class="pad">${liveBanner()}
    <form data-f="upNote" class="card cp mt12">
      <div class="field"><label>Paper</label><select class="inp" name="sid" data-i="upSubj">${subs.map(s=>`<option value="${s.id}">${esc(s.name)} (${SEMNAME(s.sem)})</option>`).join('')}</select></div>
      <div class="field"><label>Chapter</label><select class="inp" name="ch" id="upCh">${chaptersOf(subs[0].id).map(c=>`<option value="${c.id}">Ch ${chNum(c)} · ${esc(c.title)}</option>`).join('')}</select></div>
      <div class="field"><label>Title</label><input class="inp" name="title" required maxlength="80" placeholder="e.g. Residue theorem: solved problems"></div>
-     <div class="field"><label>Notes</label><textarea class="inp" name="body" required rows="6" placeholder="Type or paste your notes. Use ## for headings and - for bullet points."></textarea></div>
+     <div class="field"><label>Attach a file <span class="muted" style="font-weight:500">(PDF, Word, PowerPoint or photo, up to ${LIVE()?'15':'2'} MB)</span></label><label class="filepick">${ic('file','s')}<span id="upFileName">Choose a file</span><input type="file" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,application/pdf,image/*" data-i="upFile"></label></div>
+     <div class="field"><label>Notes <span class="muted" style="font-weight:500">(optional if you attach a file)</span></label><textarea class="inp" name="body" rows="5" placeholder="Type or paste your notes. Use ## for headings and - for bullet points."></textarea></div>
      <button class="btn gold full" ${TD.busy?'disabled':''}>${ic('send','s')} ${TD.busy?'Sharing…':'Share with my class'}</button></form>
    <div class="sec"><h3>Shared notes (${ups.length})</h3></div>
-   ${ups.length?`<div class="card list">${ups.map(u=>{ const m=CH(u.ch); return `<div class="uprow">${PDFIC}<div class="grow" style="min-width:0"><div class="b7" style="color:var(--navy)">${esc(u.title)}</div><div class="small muted">${esc(SUBJ(m.sid).short)} · Ch ${chNum(m)} · ${esc(m.title)} · ${agoTxt(u.at)}</div></div><button class="ib" data-a="${u.live?'livDel':'upDel'}" data-x="${u.id}" aria-label="Remove">${ic('trash')}</button></div>`; }).join('')}</div>`:`<div class="card cp small muted">Nothing shared yet. Notes you share open for students just like the app’s own notes, and they can download them as PDF.</div>`}
+   ${ups.length?`<div class="card list">${ups.map(u=>{ const m=CH(u.ch); return `<div class="uprow">${u.file?fileIcon(u.file):PDFIC}<div class="grow" style="min-width:0"><div class="b7" style="color:var(--navy)">${esc(u.title)}</div><div class="small muted">${esc(SUBJ(m.sid).short)} · Ch ${chNum(m)} · ${esc(m.title)} · ${agoTxt(u.at)}${u.file?` · ${esc(u.file.name)}`:''}</div></div><button class="ib" data-a="${u.live?'livDel':'upDel'}" data-x="${u.id}" aria-label="Remove">${ic('trash')}</button></div>`; }).join('')}</div>`:`<div class="card cp small muted">Nothing shared yet. Notes you share open for students just like the app’s own notes, and they can download them as PDF.</div>`}
    <div style="height:12px"></div></div></div>`; };
 const annForm = (aud) => `<form data-f="annPost" class="card cp mt12"><input type="hidden" name="aud" value="${aud}">
      <div class="field"><label>Title</label><input class="inp" name="title" required maxlength="80" placeholder="${aud==='all'?'e.g. Semester exam timetable published':'e.g. Extra class on Friday at 2 pm'}"></div>
@@ -9099,8 +9117,8 @@ const DEMO_PIN='0000'; // demo: no PIN for teachers; the class code is enough
    Demo: no PIN for teachers (a fixed DEMO_PIN is sent), and the connection is remembered across reloads. */
 const LIVE = () => !!(TD.rep && TD.pin);
 async function tLoadPosts(){ if(!LIVE()) return; try{ const r=await rpc('class_feed',{p_code:TD.rep.class.code}); if(r&&r.ok){ TD.posts=r.posts||[]; render(); } }catch(e){} }
-async function tPost(kind, title, body, chapter){
-  const r=await rpc('class_post',{p_code:TD.rep.class.code, p_pin:TD.pin, p_kind:kind, p_title:title, p_body:body, p_chapter:chapter||null});
+async function tPost(kind, title, body, chapter, file){
+  const r=await rpc('class_post',{p_code:TD.rep.class.code, p_pin:TD.pin, p_kind:kind, p_title:title, p_body:body, p_chapter:chapter||null, p_file:file||null});
   if(!r||!r.ok) throw new Error((r&&r.error)||'Could not post'); await tLoadPosts(); return r; }
 function enterTeacher(rep, pin){ TD.rep=rep; TD.pin=pin; TD.err=''; S.tcode=rep.class.code; S.tlive=rep.class.code; S.role='teacher';
   if(!S.user || S.user.roll==='DEMOTEACH' || String(S.user.roll||'').startsWith('T-')) { S.user={name:rep.class.teacher, roll:'T-'+rep.class.code}; S.profile=S.profile||{degree:'M.Sc.',dept:'Physics',year:1,sem:1}; }
@@ -9242,6 +9260,22 @@ V.library = () => {
   </div>`;
 };
 /* Notes: a Drive-style list of PDFs per chapter; each opens as a Google Docs-style document */
+const FILE_OK={'application/pdf':'PDF','image/jpeg':'JPG','image/png':'PNG','image/webp':'IMG','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'DOC','application/msword':'DOC','application/vnd.openxmlformats-officedocument.presentationml.presentation':'PPT','application/vnd.ms-powerpoint':'PPT'};
+const FILE_MAX=15*1024*1024, FILE_LOCAL_MAX=2*1024*1024;
+const fileExt = f => FILE_OK[f&&f.type] || (String(f&&f.name||'').split('.').pop()||'FILE').toUpperCase().slice(0,4);
+const fileColor = e => ({PDF:'#d93025',DOC:'#1a73e8',PPT:'#e8710a',JPG:'#188038',PNG:'#188038',IMG:'#188038'})[e]||'#5f6368';
+const fileIcon = f => { const e=fileExt(f); return `<svg class="pdfic" viewBox="0 0 40 40" aria-hidden="true"><path d="M11 3h13l8 8v24a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="#fff" stroke="#dadce0" stroke-width="1.2"/><path d="M24 3v6a2 2 0 0 0 2 2h6" fill="#f1f3f4" stroke="#dadce0" stroke-width="1.2"/><rect x="4" y="19" width="23" height="11" rx="2" fill="${fileColor(e)}"/><text x="15.5" y="27.3" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="7.4" font-weight="800" fill="#fff">${esc(e)}</text></svg>`; };
+const fmtSize = b => b==null?'':b<1024*1024?Math.max(1,Math.round(b/1024))+' KB':(b/1024/1024).toFixed(1)+' MB';
+const upFileRow = (u,i) => `<div class="drow" style="--i:${i}"><button class="dmain" data-a="openFile" data-x="${esc(u.id)}">${fileIcon(u.file)}<span class="dtx"><b>${esc(u.title)}</b><span>${esc(u.file.name||'File')}${u.file.size?' · '+fmtSize(u.file.size):''} · shared by ${esc(u.by)}</span></span></button><button class="ib" data-a="openFile" data-x="${esc(u.id)}" data-k="dl" aria-label="Download" style="margin-right:8px">${ic('dl')}</button></div>`;
+async function fileBlobUrl(u){ if(!String(u.file.url).startsWith('data:')) return u.file.url; const b=await (await fetch(u.file.url)).blob(); return URL.createObjectURL(b); }
+const readDataUrl = f => new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=no; r.readAsDataURL(f); });
+async function uploadClassFile(code, f){
+  const safe=String(f.name).normalize('NFKD').replace(/[^\w.\-]+/g,'_').replace(/_+/g,'_').slice(-60)||'file';
+  const path=`${code}/${uid()}${uid()}-${safe}`;
+  const r=await fetch(`${SB.url}/storage/v1/object/class-files/${path}`,{method:'POST', headers:{apikey:SB.key, Authorization:'Bearer '+SB.key, 'Content-Type':f.type||'application/octet-stream', 'x-upsert':'false', 'cache-control':'3600'}, body:f});
+  if(!r.ok){ const t=await r.text().catch(()=>''); throw new Error(/size|large/i.test(t)?'File is larger than 15 MB':/mime|type/i.test(t)?'This file type is not allowed':'Could not upload the file'); }
+  return {url:`${SB.url}/storage/v1/object/public/class-files/${path}`, name:String(f.name).slice(0,120), type:f.type||'', size:f.size};
+}
 const PDFIC='<svg class="pdfic" viewBox="0 0 40 40" aria-hidden="true"><path d="M11 3h13l8 8v24a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="#fff" stroke="#dadce0" stroke-width="1.2"/><path d="M24 3v6a2 2 0 0 0 2 2h6" fill="#f1f3f4" stroke="#dadce0" stroke-width="1.2"/><rect x="4" y="19" width="23" height="11" rx="2" fill="#d93025"/><text x="15.5" y="27.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="7.6" fill="#fff">PDF</text></svg>';
 const EXRX=/^## (Worked example|Example|Common errors|Practice)/i;
 function noteFiles(id){
@@ -9277,7 +9311,7 @@ V.notes = p => {
    <div class="drvhead"><div class="k">${esc(s.name)} · Chapter ${chNum(m)}</div><h2>${esc(m.title)}</h2><div class="sub">${files.length} PDF${files.length>1?'s':''} · tap one to open, or download it for offline study</div></div>
    <div class="drvlbl">Notes</div>
    ${files.map((f,i)=>fileRow(m,f,i)).join('')}
-   ${myUploads(m.id).length?`<div class="drvlbl">From your teacher</div>${myUploads(m.id).map((u,i)=>fileRow(m,{k:'up_'+u.id,name:u.title,desc:`Shared by ${u.by}`},files.length+i)).join('')}`:''}
+   ${myUploads(m.id).length?`<div class="drvlbl">From your teacher</div>${myUploads(m.id).map((u,i)=>(u.file?upFileRow(u,files.length+i):'')+(String(u.body||'').trim()?fileRow(m,{k:'up_'+u.id,name:u.file?u.title+' (notes)':u.title,desc:`Shared by ${u.by}`},files.length+i):'')).join('')}`:''}
    <div class="drvlbl">Practice</div>
    ${fileRow(m,{k:'qb',name:'Question bank',desc:'Practice questions with answer key'},files.length)}
   </div>`;
