@@ -94,6 +94,7 @@ textarea.inp{height:auto;min-height:96px;padding:12px 14px;resize:vertical}
 .search input{border:0;outline:0;flex:1;background:transparent;height:100%}
 
 /* notice */
+.vidbox{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 10px 30px rgba(10,20,50,.18)}.vidbox iframe,.vidbox video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
 .filepick{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1.5px dashed var(--line);border-radius:12px;background:#fff;color:var(--ink-2);font-size:14px;font-weight:600;cursor:pointer;position:relative;overflow:hidden}.filepick .ico{color:var(--gold)}.filepick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.filepick input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .linkbtn{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
 .note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--gold-soft);color:#6f5524;font-size:12.5px;line-height:1.45}
@@ -487,7 +488,7 @@ button{-webkit-tap-highlight-color:transparent}
     <h2>DGVC Learn</h2>
     <div>A student-first learning app for D.G. Vaishnav College, populated with an illustrative B.Sc. Data Science First Year curriculum.</div>
     <div class="b7" style="margin-top:18px;color:var(--navy)">Suggested demo journey</div>
-    <ol><li>Tap “Try the demo”</li><li>See Home and the exam countdown</li><li>Subjects → Fundamentals of Data Science</li><li>Expand Unit 1, open a chapter</li><li>Read the notes, play the lesson</li><li>Take the 5-question quiz</li><li>Ask AI to explain a concept</li><li>Back to Home — the plan has updated</li></ol>
+    <ol><li>Tap “Try the demo”</li><li>See Home and the exam countdown</li><li>Subjects → Fundamentals of Data Science</li><li>Expand Unit 1, open a chapter</li><li>Read the notes, watch the teacher’s video</li><li>Take the 5-question quiz</li><li>Ask AI to explain a concept</li><li>Back to Home — the plan has updated</li></ol>
     <div class="small" style="margin-top:18px">Curriculum, sample papers and exam dates are illustrative and not endorsed by the college. Progress is stored in this browser only.</div>
   </aside>
   <div id="app"></div>
@@ -8100,7 +8101,7 @@ V.subject = p => {
 };
 V.chapter = p => {
   const m=CH(p.x), s=SUBJ(m.sid), st=status(m.id), files=noteFiles(m.id);
-  const opened=k=>!!((S.opened||{})[m.id+':'+k]); const nOpen=files.filter(f=>opened(f.k)).length; const vid=(S.videos||{})[m.id];
+  const opened=k=>!!((S.opened||{})[m.id+':'+k]); const nOpen=files.filter(f=>opened(f.k)).length; const nVid=myVideos(m.id).length;
   const tile=(a,k,icon,label,sub,ac,on)=>`<button class="optile" style="--ac:${ac}" data-a="${a}" ${k} ><span class="ic">${ic(icon,'l')}</span><span><span class="t">${label}</span><span class="s ${on?'on':''}">${sub}</span></span></button>`;
   return `${topbar(s.name)}
   <div class="pad fade chhead" style="padding-bottom:24px">
@@ -8109,7 +8110,7 @@ V.chapter = p => {
    ${m.gist?`<div class="small muted">${esc(m.gist)}</div>`:''}
    <div class="chgrid mt16">
      ${tile('go',`data-v="notes" data-x="${m.id}"`,'book','Notes', nOpen?`${nOpen} of ${files.length} opened`:`${files.length} PDF${files.length>1?'s':''}`,'#2f5fd0',nOpen)}
-     ${tile('go',`data-v="lesson" data-x="${m.id}"`,'play','Video', vid&&vid.pos>0?`Resume · part ${vid.pos+1}`:'Chapter explained','#d6456b',vid&&vid.pos>0)}
+     ${tile('go',`data-v="lesson" data-x="${m.id}"`,'play','Video', nVid?`${nVid} from your teacher`:'Teacher explains','#d6456b',nVid>0)}
      ${tile('go',`data-v="pyqs" data-x="${m.id}"`,'file','PYQs','Sample papers','#c27c0e',false)}
      ${tile('pdfOpen',`data-x="${m.id}" data-k="qb"`,'listc','Question Bank', opened('qb')?'Opened':'With answer key','#1f8f4e',opened('qb'))}
    </div>
@@ -8119,7 +8120,26 @@ V.chapter = p => {
 V.pyqs = p => { const m=CH(p.x), s=SUBJ(m.sid);
   return `${topbar(`PYQs · ${s.short}`)}<div class="pad fade"><div class="banner mt12">AI-GENERATED SAMPLE PAPERS — NOT OFFICIAL COLLEGE QUESTION PAPERS</div>
    <div class="card list mt12">${papersOf(s.id).map(pp=>`<button class="li" data-a="paper" data-x="${pp.id}">${ic('file')}<div class="grow"><div class="b6">${esc(pp.title)}</div><div class="tiny muted">${esc(s.name)}${pp.year?' · '+pp.year:''}</div></div>${ic('right','chev')}</button>`).join('')}</div><div style="height:20px"></div></div>`; };
-V.lesson = p => { const m=CH(p.x); return `${topbar(`Video · Chapter ${chNum(m)}`)}<div class="pad fade" style="padding-bottom:20px"><h2 class="serif" style="font-size:22px;color:var(--navy);margin:14px 0 10px">${esc(m.title)}</h2><div id="lesson">${lessonPlayer(m.id)}</div></div>`; };
+V.lesson = p => { const m=CH(p.x); const vids=myVideos(m.id); const cur=vids.find(v=>v.id===p.vid)||vids[0]; track('video', m.id);
+  const sample=!cur;
+  return `${topbar(`Video · Chapter ${chNum(m)}`)}<div class="pad fade" style="padding-bottom:24px"><h2 class="serif" style="font-size:22px;color:var(--navy);margin:14px 0 4px">${esc(m.title)}</h2>
+   <div class="small muted">${sample?'Your teacher explains this chapter on video.':`Explained by ${esc(cur.by)}`}</div>
+   ${sample?`<div class="note mt12">${ic('info','s')}<div><b>No video for this chapter yet.</b> When your teacher adds one, it appears here. Below is a <b>sample</b> of how a teacher’s video looks.</div></div>`:''}
+   <div class="vidbox mt12">${videoEmbed(sample?SAMPLE_VIDEO:cur.file)}</div>
+   <div class="b7 mt12" style="color:var(--navy);font-size:16px">${esc(sample?SAMPLE_VIDEO.title:cur.title)}</div>
+   <div class="small muted">${sample?esc(SAMPLE_VIDEO.by):agoTxt(cur.at)}${!sample&&cur.body?` · ${esc(String(cur.body).replace(/^##[^\n]*\n?/,'').slice(0,140))}`:''}</div>
+   ${(sample?SAMPLE_VIDEO.url:cur.file.type==='video/youtube'&&cur.file.url)?`<a class="btn soft full mt12" href="${esc(sample?SAMPLE_VIDEO.url:cur.file.url)}" target="_blank" rel="noopener">${ic('play','s')} Open in YouTube</a>`:''}
+   ${vids.length>1?`<div class="sec"><h3>More videos (${vids.length})</h3></div><div class="card list">${vids.map(v=>`<button class="li" data-a="go" data-v="lesson" data-x="${m.id}" data-vid="${esc(v.id)}">${fileIcon(v.file)}<span class="grow"><span class="b7" style="display:block;color:var(--navy)">${esc(v.title)}</span><span class="small muted">${esc(v.by)} · ${agoTxt(v.at)}</span></span>${v.id===cur.id?'<span class="stchip">Playing</span>':ic('right','s')}</button>`).join('')}</div>`:''}
+   <div class="row mt16" style="gap:8px"><button class="btn soft grow" data-a="go" data-v="notes" data-x="${m.id}">${ic('book','s')} Notes</button><button class="btn gold grow" data-a="askChapter" data-x="${m.id}">${ic('spark','s')} Ask a doubt</button></div>
+  </div>`; };
+/* Sample teacher video (public NPTEL lecture on YouTube) shown until a teacher adds one. Swap the id to change it. */
+const SAMPLE_VIDEO={type:'video/youtube', yt:'Z6tynqXXaBw', url:'https://www.youtube.com/watch?v=Z6tynqXXaBw', title:'Sample lecture: Vector spaces', by:'Prof. Samudra Roy, IIT Kharagpur · NPTEL (public lecture on YouTube)'};
+const ytId = u => { const m=String(u||'').trim().match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/); return m?m[1]:null; };
+const isVideo = f => !!f && (f.type==='video/youtube' || /^video\//.test(f.type||''));
+function myVideos(chId){ return allUploads().filter(u=>u.ch===chId && isVideo(u.file)).sort((a,b)=>b.at-a.at); }
+function videoEmbed(f){ const id=f.yt||ytId(f.url);
+  if(f.type==='video/youtube'&&id) return `<iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&playsinline=1" title="Video" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  return `<video src="${esc(f.url)}" controls playsinline preload="metadata"></video>`; }
 
 /* ---- in-chapter lesson: a mini-lecture built from the chapter's own notes ----
    intro → concept explanations (with the notes' tables / code / formulas as visuals) → worked example
@@ -8643,7 +8663,7 @@ function ctxSheet(sid){
 let LASTEV=null;
 const A = {
   back, closeSheet,
-  go:(el)=>go(el.dataset.v,{x:el.dataset.x}),
+  go:(el)=>go(el.dataset.v,{x:el.dataset.x, vid:el.dataset.vid}),
   tab:(el)=>tab(el.dataset.v),
   upDel:(el)=>confirmSheet('Remove these notes?','Students will no longer see them in the Notes list.','Remove', ()=>{ S.uploads=(S.uploads||[]).filter(u=>u.id!==el.dataset.x); save(); render(); toast('Notes removed'); }, true),
   apprT:(el)=>{ S.pending=(S.pending||PENDING_SEED.map(x=>({...x}))).map(x=>x.id===el.dataset.x?{...x,done:el.dataset.k}:x); save(); render(); buzz(10); toast(el.dataset.k==='ok'?'Teacher approved':'Request declined'); },
@@ -8704,7 +8724,7 @@ const A = {
   lpAns:(el)=>lpAnswer(el.dataset.x, +el.dataset.k),
   lpSeekBar:(el)=>{ const r=el.getBoundingClientRect(); const f=clamp((LASTEV.clientX-r.left)/r.width,0,1); const sl=lessonSlides(el.dataset.x); const total=sl.reduce((a,x)=>a+x.dur,0); let t=f*total, i=0; while(i<sl.length-1 && t>=sl[i].dur){ t-=sl[i].dur; i++; } lpSeek(el.dataset.x,i); LP.el=t; lpUI(); },
   livDel:(el)=>confirmSheet('Remove this for everyone?','Students in your class will no longer see it.','Remove', async()=>{ try{ const r=await rpc('class_post_delete',{p_code:TD.rep.class.code,p_pin:TD.pin,p_id:el.dataset.x}); if(r&&r.ok){ await tLoadPosts(); toast('Removed'); } else toast((r&&r.error)||'Could not remove'); }catch(e){ toast('Could not reach the server'); } }, true),
-  openFile:async(el)=>{ const u=allUploads().find(x=>x.id===el.dataset.x); if(!u||!u.file) return; track('open_file', u.ch+':up', null);
+  openFile:async(el)=>{ const u=allUploads().find(x=>x.id===el.dataset.x); if(!u||!u.file) return; if(isVideo(u.file)){ go('lesson',{x:u.ch, vid:u.id}); return; } track('open_file', u.ch+':up', null);
     try{ const url=await fileBlobUrl(u);
       if(el.dataset.k==='dl'){ const a=document.createElement('a'); a.href=String(u.file.url).startsWith('data:')?url:url+'?download='+encodeURIComponent(u.file.name||'file'); a.download=u.file.name||'file'; document.body.appendChild(a); a.click(); a.remove(); toast('Downloading…'); return; }
       if(/^image\//.test(u.file.type)){ sheet(`<div class="b7" style="font-size:16px">${esc(u.title)}</div><img src="${esc(url)}" alt="${esc(u.title)}" style="width:100%;border-radius:12px;margin-top:12px;background:#eee"><div class="row mt12" style="gap:8px"><button class="btn soft grow" data-a="closeSheet">Close</button><button class="btn gold grow" data-a="openFile" data-x="${esc(u.id)}" data-k="dl">${ic('dl','s')} Download</button></div>`); return; }
@@ -8723,15 +8743,16 @@ const F = {
     S.role='student'; const prof=courseProf(fd); S.accounts[roll]={name, pw:hashPw(fd.get('pw')), profile:prof}; S.user={name, roll}; S.profile=prof; S.onboarded=true; save(); NAV=[{v:'today'}]; render(); window.scrollTo(0,0); toast('Account created'); const cc=String(fd.get('cls')||'').trim(); if(cc) joinClass(cc); },
   joinCls:(fd)=>joinClass(fd.get('code')),
   upNote:async(fd)=>{ if(TD.busy) return;
-    const title=String(fd.get('title')).trim(); let body=String(fd.get('body')||'').trim(); const f=fd.get('file'); const hasF=f&&f.size>0;
-    if(!title) return; if(!body&&!hasF){ toast('Write some notes or attach a file'); return; }
-    if(hasF && !FILE_OK[f.type] && !/\.(pdf|docx?|pptx?|jpe?g|png|webp)$/i.test(f.name)){ toast('Use a PDF, Word, PowerPoint or photo'); return; }
-    if(hasF && f.size>(LIVE()?FILE_MAX:FILE_LOCAL_MAX)){ toast(LIVE()?'File is larger than 15 MB':'In demo mode files must be under 2 MB. Connect your real class for bigger files.'); return; }
+    const title=String(fd.get('title')).trim(); let body=String(fd.get('body')||'').trim(); const f=fd.get('file'); const hasF=f&&f.size>0; const ytRaw=String(fd.get('yt')||'').trim(); const yt=ytRaw?ytId(ytRaw):null;
+    if(!title) return; if(ytRaw&&!yt){ toast('That doesn’t look like a YouTube video link'); return; } if(yt&&hasF){ toast('Add a YouTube link or a file, not both'); return; } if(!body&&!hasF&&!yt){ toast('Add a video link, a file or some notes'); return; }
+    if(hasF && /^video\//.test(f.type) && !LIVE()){ toast('Connect your real class to upload video files, or use a YouTube link'); return; }
+    if(hasF && !FILE_OK[f.type] && !/\.(pdf|docx?|pptx?|jpe?g|png|webp|mp4|webm|mov)$/i.test(f.name)){ toast('Use a PDF, Word, PowerPoint, photo or video'); return; }
+    if(hasF && f.size>(LIVE()?FILE_MAX:FILE_LOCAL_MAX)){ toast(LIVE()?'File is larger than 50 MB':'In demo mode files must be under 2 MB. Connect your real class for bigger files.'); return; }
     if(body && !/^##\s/m.test(body)) body='## '+title+'\n'+body;
     TD.busy=true; render();
     try{
-      if(LIVE()){ toast(hasF?'Uploading…':'Sharing…'); const file=hasF?await uploadClassFile(TD.rep.class.code, f):null; await tPost('note', title, body, String(fd.get('ch')), file); }
-      else { const file=hasF?{url:await readDataUrl(f), name:String(f.name).slice(0,120), type:f.type||'', size:f.size}:null;
+      if(LIVE()){ toast(hasF?'Uploading…':'Sharing…'); const file=yt?{url:'https://www.youtube.com/watch?v='+yt, name:'YouTube video', type:'video/youtube', size:null}:hasF?await uploadClassFile(TD.rep.class.code, f):null; await tPost('note', title, body, String(fd.get('ch')), file); }
+      else { const file=yt?{url:'https://www.youtube.com/watch?v='+yt, name:'YouTube video', type:'video/youtube', size:null}:hasF?{url:await readDataUrl(f), name:String(f.name).slice(0,120), type:f.type||'', size:f.size}:null;
         S.uploads=(S.uploads||[]).concat([{id:uid(), ch:String(fd.get('ch')), title, body, file, by:S.user.name, at:Date.now()}]); if(!save()){ S.uploads.pop(); throw new Error('This phone is out of space for demo files'); } }
       TD.busy=false; render(); window.scrollTo(0,0); buzz(12); toast('Shared with your class');
     }catch(e){ TD.busy=false; render(); toast(/fetch|network/i.test(e.message)?'Could not reach the server':e.message); } },
@@ -8999,8 +9020,9 @@ V.t_content = () => { const ups=(LIVE()?(TD.posts||[]).filter(p=>p.kind==='note'
    <form data-f="upNote" class="card cp mt12">
      <div class="field"><label>Paper</label><select class="inp" name="sid" data-i="upSubj">${subs.map(s=>`<option value="${s.id}">${esc(s.name)} (${SEMNAME(s.sem)})</option>`).join('')}</select></div>
      <div class="field"><label>Chapter</label><select class="inp" name="ch" id="upCh">${chaptersOf(subs[0].id).map(c=>`<option value="${c.id}">Ch ${chNum(c)} · ${esc(c.title)}</option>`).join('')}</select></div>
-     <div class="field"><label>Title</label><input class="inp" name="title" required maxlength="80" placeholder="e.g. Residue theorem: solved problems"></div>
-     <div class="field"><label>Attach a file <span class="muted" style="font-weight:500">(PDF, Word, PowerPoint or photo, up to ${LIVE()?'15':'2'} MB)</span></label><label class="filepick">${ic('file','s')}<span id="upFileName">Choose a file</span><input type="file" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,application/pdf,image/*" data-i="upFile"></label></div>
+     <div class="field"><label>Title</label><input class="inp" name="title" required maxlength="80" placeholder="e.g. Residue theorem explained"></div>
+     <div class="field"><label>Video explaining the chapter <span class="muted" style="font-weight:500">(YouTube link)</span></label><input class="inp" name="yt" inputmode="url" placeholder="https://youtu.be/…"></div>
+     <div class="field"><label>Or attach a file <span class="muted" style="font-weight:500">(PDF, Word, PowerPoint, photo${LIVE()?' or video, up to 50 MB':', up to 2 MB'})</span></label><label class="filepick">${ic('file','s')}<span id="upFileName">Choose a file</span><input type="file" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.mp4,.webm,.mov,application/pdf,image/*${LIVE()?',video/*':''}" data-i="upFile"></label></div>
      <div class="field"><label>Notes <span class="muted" style="font-weight:500">(optional if you attach a file)</span></label><textarea class="inp" name="body" rows="5" placeholder="Type or paste your notes. Use ## for headings and - for bullet points."></textarea></div>
      <button class="btn gold full" ${TD.busy?'disabled':''}>${ic('send','s')} ${TD.busy?'Sharing…':'Share with my class'}</button></form>
    <div class="sec"><h3>Shared notes (${ups.length})</h3></div>
@@ -9065,7 +9087,7 @@ async function adminReport(){
 ${rows}
 
 ## Evidence for NAAC criteria
-- **Teaching–learning (ICT-enabled tools):** chapter notes, narrated lessons, question banks and an AI study helper available on every student’s phone.
+- **Teaching–learning (ICT-enabled tools):** chapter notes, teacher video lessons, question banks and an AI study helper available on every student’s phone.
 - **Student support:** doubts answered at any time; practice papers in the semester exam pattern; progress tracked per chapter.
 - **Monitoring:** teachers see class progress and chapters where scores are low, and can respond with extra notes and announcements.
 
@@ -9260,10 +9282,10 @@ V.library = () => {
   </div>`;
 };
 /* Notes: a Drive-style list of PDFs per chapter; each opens as a Google Docs-style document */
-const FILE_OK={'application/pdf':'PDF','image/jpeg':'JPG','image/png':'PNG','image/webp':'IMG','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'DOC','application/msword':'DOC','application/vnd.openxmlformats-officedocument.presentationml.presentation':'PPT','application/vnd.ms-powerpoint':'PPT'};
-const FILE_MAX=15*1024*1024, FILE_LOCAL_MAX=2*1024*1024;
+const FILE_OK={'application/pdf':'PDF','image/jpeg':'JPG','image/png':'PNG','image/webp':'IMG','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'DOC','application/msword':'DOC','application/vnd.openxmlformats-officedocument.presentationml.presentation':'PPT','application/vnd.ms-powerpoint':'PPT','video/mp4':'VID','video/webm':'VID','video/quicktime':'VID','video/youtube':'YT'};
+const FILE_MAX=50*1024*1024, FILE_LOCAL_MAX=2*1024*1024;
 const fileExt = f => FILE_OK[f&&f.type] || (String(f&&f.name||'').split('.').pop()||'FILE').toUpperCase().slice(0,4);
-const fileColor = e => ({PDF:'#d93025',DOC:'#1a73e8',PPT:'#e8710a',JPG:'#188038',PNG:'#188038',IMG:'#188038'})[e]||'#5f6368';
+const fileColor = e => ({VID:'#c5221f',YT:'#ff0000',PDF:'#d93025',DOC:'#1a73e8',PPT:'#e8710a',JPG:'#188038',PNG:'#188038',IMG:'#188038'})[e]||'#5f6368';
 const fileIcon = f => { const e=fileExt(f); return `<svg class="pdfic" viewBox="0 0 40 40" aria-hidden="true"><path d="M11 3h13l8 8v24a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="#fff" stroke="#dadce0" stroke-width="1.2"/><path d="M24 3v6a2 2 0 0 0 2 2h6" fill="#f1f3f4" stroke="#dadce0" stroke-width="1.2"/><rect x="4" y="19" width="23" height="11" rx="2" fill="${fileColor(e)}"/><text x="15.5" y="27.3" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="7.4" font-weight="800" fill="#fff">${esc(e)}</text></svg>`; };
 const fmtSize = b => b==null?'':b<1024*1024?Math.max(1,Math.round(b/1024))+' KB':(b/1024/1024).toFixed(1)+' MB';
 const upFileRow = (u,i) => `<div class="drow" style="--i:${i}"><button class="dmain" data-a="openFile" data-x="${esc(u.id)}">${fileIcon(u.file)}<span class="dtx"><b>${esc(u.title)}</b><span>${esc(u.file.name||'File')}${u.file.size?' · '+fmtSize(u.file.size):''} · shared by ${esc(u.by)}</span></span></button><button class="ib" data-a="openFile" data-x="${esc(u.id)}" data-k="dl" aria-label="Download" style="margin-right:8px">${ic('dl')}</button></div>`;
@@ -9273,7 +9295,7 @@ async function uploadClassFile(code, f){
   const safe=String(f.name).normalize('NFKD').replace(/[^\w.\-]+/g,'_').replace(/_+/g,'_').slice(-60)||'file';
   const path=`${code}/${uid()}${uid()}-${safe}`;
   const r=await fetch(`${SB.url}/storage/v1/object/class-files/${path}`,{method:'POST', headers:{apikey:SB.key, Authorization:'Bearer '+SB.key, 'Content-Type':f.type||'application/octet-stream', 'x-upsert':'false', 'cache-control':'3600'}, body:f});
-  if(!r.ok){ const t=await r.text().catch(()=>''); throw new Error(/size|large/i.test(t)?'File is larger than 15 MB':/mime|type/i.test(t)?'This file type is not allowed':'Could not upload the file'); }
+  if(!r.ok){ const t=await r.text().catch(()=>''); throw new Error(/size|large/i.test(t)?'File is larger than 50 MB':/mime|type/i.test(t)?'This file type is not allowed':'Could not upload the file'); }
   return {url:`${SB.url}/storage/v1/object/public/class-files/${path}`, name:String(f.name).slice(0,120), type:f.type||'', size:f.size};
 }
 const PDFIC='<svg class="pdfic" viewBox="0 0 40 40" aria-hidden="true"><path d="M11 3h13l8 8v24a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="#fff" stroke="#dadce0" stroke-width="1.2"/><path d="M24 3v6a2 2 0 0 0 2 2h6" fill="#f1f3f4" stroke="#dadce0" stroke-width="1.2"/><rect x="4" y="19" width="23" height="11" rx="2" fill="#d93025"/><text x="15.5" y="27.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="7.6" fill="#fff">PDF</text></svg>';
@@ -9311,7 +9333,7 @@ V.notes = p => {
    <div class="drvhead"><div class="k">${esc(s.name)} · Chapter ${chNum(m)}</div><h2>${esc(m.title)}</h2><div class="sub">${files.length} PDF${files.length>1?'s':''} · tap one to open, or download it for offline study</div></div>
    <div class="drvlbl">Notes</div>
    ${files.map((f,i)=>fileRow(m,f,i)).join('')}
-   ${myUploads(m.id).length?`<div class="drvlbl">From your teacher</div>${myUploads(m.id).map((u,i)=>(u.file?upFileRow(u,files.length+i):'')+(String(u.body||'').trim()?fileRow(m,{k:'up_'+u.id,name:u.file?u.title+' (notes)':u.title,desc:`Shared by ${u.by}`},files.length+i):'')).join('')}`:''}
+   ${myUploads(m.id).filter(u=>!isVideo(u.file)).length?`<div class="drvlbl">From your teacher</div>${myUploads(m.id).filter(u=>!isVideo(u.file)).map((u,i)=>(u.file?upFileRow(u,files.length+i):'')+(String(u.body||'').trim()?fileRow(m,{k:'up_'+u.id,name:u.file?u.title+' (notes)':u.title,desc:`Shared by ${u.by}`},files.length+i):'')).join('')}`:''}
    <div class="drvlbl">Practice</div>
    ${fileRow(m,{k:'qb',name:'Question bank',desc:'Practice questions with answer key'},files.length)}
   </div>`;
